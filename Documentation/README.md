@@ -1,114 +1,58 @@
-# Radiant Quest Marker
+# Quest Tagger
 
-Tells you at a glance which quests in your Pip-Boy log are recurring and which are one-time content.
+Prefixes quests in your Fallout 4 Pip-Boy log with clear category and faction tags so you can distinguish main story quests, faction questlines, fixed-length side series, endless radiants, settlement defenses, companion quests, DLC content, and Creation Club quests at a glance.
 
-```
-Cleansing the Commonwealth      ->  [Brotherhood - Radiant] Cleansing the Commonwealth
-Blood Tide                      ->  [Far Harbor - Radiant] Blood Tide
-Quartermastery                  ->  [Brotherhood - Radiant] Quartermastery
+```text
+Out of Time                  ->  [Main] Out of Time
+Fire Support                 ->  [BoS Main] Fire Support
+The Lost Patrol              ->  [BoS-S] The Lost Patrol
+Cleansing the Commonwealth   ->  [BoS-R] Cleansing the Commonwealth
+Defend <Alias=ActualLocation> -> [Defend] Defend <Alias=ActualLocation>
 ```
 
 ## What it does
 
-Fallout 4 issues a lot of quests procedurally through the Story Manager. They look identical to
-hand-authored story and side quests in the quest log, so it is easy to spend an evening on something
-the game will hand you again next week, or to skip a one-time quest thinking it will come back.
-
-This mod prefixes recurring quests with a descriptive tag. That is the whole mechanism.
+Fallout 4 presents procedural Story Manager quests alongside hand-authored main, side, and companion quests with no visual distinction in the Pip-Boy. Quest Tagger prefixes quest display names according to your chosen style preset so you always know what kind of quest you are looking at and which faction issued it.
 
 ## What it does not do
 
-It does not remove, disable, block or fail radiant quests. You still receive every quest you would
-have received. Scripts, stages, objectives, aliases, conditions, rewards and dialogue are untouched —
-the plugins override exactly one subrecord per quest, `QUST \ FULL - Name`. `ValidateQuestMarkers.pas`
-checks this and will fail the build if anything else drifts.
+It never removes, disables, blocks, or alters quest behaviour. Scripts, stages, conditions, aliases, `<Alias=...>` and `<Global=...>` text-replacement tokens, and rewards are untouched. The plugins override only `QUST \ FULL - Name` (plus `Objectives[*]\NNAM` on Miscellaneous quests whose `FULL` title is hidden by the Pip-Boy). `ValidateQuestMarkers.pas` verifies every generated plugin against these invariants.
 
 ## Requirements
 
-- Fallout 4 PC, runtime 1.11.240 (18 August 2026 update) or later
-- Whichever official DLC you want covered. Missing DLC simply means that module is not installed.
-- No script extender, no UI framework, no font replacer.
+- Fallout 4 PC, runtime `1.11.240` or later.
+- Any combination of official DLCs (missing DLC modules are automatically skipped by the installer).
+- No F4SE, UI framework, or custom font required.
 
-## Installation
+## Installer options
 
-Install the archive through Vortex or MO2 and answer four questions.
+Install through Vortex or Mod Organizer 2:
 
-| Page | Default |
-| --- | --- |
-| Quest Content | Vanilla + DLC |
-| DLC Modules (only if you chose "Pick DLC manually") | — |
-| Quest Tag Style | Descriptive |
-| Special Categories | Timed + Settlement |
+Every option shows a few example quests with its tags (text only).
 
-Modules whose master is missing are greyed out in the installer and excluded from the install, so
-you cannot end up with a plugin that has an unresolvable master.
+1. **Preset:**
+   - **Mixed (Recommended):** Descriptive tags everywhere except Faction Side and Faction Radiant, which stay Compact to save Pip-Boy width.
+   - **Compact only:** Short codes across every group (`[M]`, `[BoS-M]`, `[BoS-S]`, `[BoS-R]`, `[DEF]`, `[S]`, `[R]`, `[COMP]`).
+   - **Descriptive only:** Abbreviated faction names + full quest tiers (`[BoS Main]`, `[BoS Side]`, `[BoS Radiant]`).
+   - **Full only:** Full faction and tier names (`[Brotherhood of Steel Side Quest]`). Note that tags over 20 characters may cause long quest names to truncate in the Pip-Boy.
+   - **Custom:** Choose `Off` or an exact variant per quest group.
+2. **Separator** *(for Mixed, Compact, Descriptive)*:
+   - **Default:** Hyphen in Compact (`[BoS-R]`), space in Descriptive (`[BoS Main]`).
+   - **Hyphen everywhere:** `[BoS-R]`, `[BoS-Main]`.
+   - **Space everywhere:** `[BoS R]`, `[BoS Main]`.
+3. **Custom Categories** *(for Custom)*: Configure `Main`, `FactionMain`, `FactionSide`, `FactionRadiant`, `Defend`, `Other`, `Companion`, `DLC`, and `CreationClub` individually.
 
-## Tag legend
+## Classification rules
 
-### Descriptive (default)
+- **Radiant vs. Faction Side:** Quests that repeat indefinitely are tagged radiant (`[BoS-R]`, `[RR-R]`, `[Inst-R]`, `[MM-R]`, `[R]`). Series that terminate after a fixed count (such as Railroad's *Randolph Safehouse*, *To the Mattresses*, *Jackpot*, and *Weathervane*) are tagged faction side (`[RR-S]`).
+- **Two-phase Main Story:** Early main story quests before faction questlines branch use `[M]` / `[Main]`; faction main questlines use their faction main tag (`[BoS Main]`, `[Inst Main]`, `[RR Main]`, `[MM Main]`).
+- **Settlement Defense vs. Minutemen Radiant:** Active settlement attacks use `[DEF]` / `[Defend]`. Other repeatable Minutemen settlement quests use `[MM-R]` / `[MM Radiant]`.
+- **Verified Records Only:** By default, only quests audited and marked `verified` against game records in `QUEST_DATABASE.md` (446 quests) are written into the plugins. `likely` and `unverified` entries remain untagged until confirmed in FO4Edit.
 
-| Tag | Meaning |
-| --- | --- |
-| `[Radiant]` | Recurring, no specific faction |
-| `[Minutemen - Radiant]` | Recurring Minutemen quest |
-| `[Brotherhood - Radiant]` | Recurring Brotherhood of Steel quest |
-| `[Railroad - Radiant]` | Recurring Railroad quest |
-| `[Institute - Radiant]` | Recurring Institute quest |
-| `[Far Harbor - Radiant]` | Recurring Far Harbor quest |
-| `[Nuka-World - Radiant]` | Recurring Nuka-World quest |
-| `[Automatron - Radiant]` | Recurring Automatron quest |
-| `[Vault-Tec - Radiant]` | Recurring Vault-Tec Workshop quest |
-| `[Settlement - Radiant]` | Recurring settlement quest, no single faction |
-| `[Timed - Radiant]` | Recurring **and** fails after a time limit |
-| `[Settlement - Establishment]` | Sets up or unlocks a settlement |
-| `[Minutemen - Settlement Defense]` | Recurring threat against a settlement you own |
-| `[Next-Gen]` | Arrived with the Next-Gen update / Creation Club |
+## Known conflicts & localization
 
-### Compact
-
-| Tag | Meaning | | Tag | Meaning |
-| --- | --- | --- | --- | --- |
-| `[R]` | Radiant | | `[R-NW]` | Nuka-World radiant |
-| `[R-MM]` | Minutemen radiant | | `[R-AT]` | Automatron radiant |
-| `[R-BOS]` | Brotherhood radiant | | `[R-VW]` | Vault-Tec radiant |
-| `[R-RR]` | Railroad radiant | | `[R-SET]` | Settlement radiant |
-| `[R-INT]` | Institute radiant | | `[T]` | Timed radiant |
-| `[R-FH]` | Far Harbor radiant | | `[S]` | Settlement establishment |
-| `[MM-DEF]` | Settlement defence | | `[NG]` | Next-Gen / Creation Club |
-
-Plain ASCII throughout. Nothing here needs a special font.
-
-## `[Next-Gen]` is a source label, not a behaviour label
-
-A quest is not radiant because the Next-Gen update added it. Speak of the Devil, Best of Three and
-the Enclave Remnants questline are one-time content that happens to ship with the modern game
-distribution, and they are tagged `[Next-Gen]`, never `[Radiant]`. Source, faction and behaviour are
-three separate axes in the database, which is why `[Brotherhood - Radiant]` exists as a combination
-rather than forcing a choice between "Brotherhood" and "Radiant".
-
-## Honest scope
-
-The shipped database labels every entry with a confidence state, and the default install tags only
-`verified` and `likely` entries. `unverified` entries are listed in `QUEST_DATABASE.md` but are not
-tagged unless you opt in. `excluded` entries are quests that were reviewed and deliberately left
-alone — Mercer Safehouse, Home Sweet Home and The First Step all involve settlements and none of
-them are radiant.
-
-**Nothing ships as `verified`.** Verification requires reading the QUST records in a real
-installation. `Scripts/AuditQuests.pas` does exactly that and is the only thing permitted to write
-that value. If you are building from source, run it first. See `IMPLEMENTATION.md`.
-
-The Minutemen settlement quests are handled by EditorID family rather than by name, because their
-display names contain text-replacement tokens like `<Alias=Workshop>` and the string a player sees
-is generated per settlement.
-
-## Known conflicts
-
-Any other mod that edits the same quest's display name will conflict — last plugin loaded wins.
-See `COMPATIBILITY.md`.
+Any other mod that edits `QUST \ FULL` on the same quest will conflict on the display name (last loaded plugin wins). Prebuilt plugins use English quest strings; see `COMPATIBILITY.md` for load order guidance and instructions to generate localized plugins with `USE_WINNING_OVERRIDE = True`.
 
 ## Credits
 
-Independent implementation. Functionality is inspired by the Radiant Quest Marker mod on Nexus
-(mod 20401), but no code, assets, records or plugins from that project were used or copied. The
-database, rule engine, scripts, installer and documentation here are original work.
+Original database, schema, xEdit scripts, FOMOD generator, and documentation built for Quest Tagger. Inspired in concept by quest-categorization mods for Fallout 4, with an independent codebase and audited dataset.

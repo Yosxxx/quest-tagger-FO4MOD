@@ -1,81 +1,42 @@
 # Compatibility
 
-## The one real conflict
+## Display-name overrides
 
-This mod changes `QUST \ FULL - Name`. Any other mod that changes the same field on the same quest
-will conflict, and the plugin loaded later wins outright. There is no partial merge for a string.
+Quest Tagger modifies `QUST \ FULL - Name` (and `Objectives[*]\NNAM` on Miscellaneous quests). Any other mod that edits the same string on the same quest will conflict on that string, with the later-loading plugin winning.
 
-Mods likely to collide:
+| Mod category | Interaction |
+| --- | --- |
+| Other quest-tagging / sorting mods | Direct conflict on `FULL`; last loaded wins |
+| Quest overhauls | Their quest title or ours wins depending on load order; quest logic merges cleanly |
+| Translations / localisations | Prebuilt plugins contain English strings; see "Translations" below |
+| Quest-disabling mods | Loading our override after a mod that disables/removes a quest may re-enable its `FULL` record |
 
-| Category | Example behaviour | Result |
-| --- | --- | --- |
-| Other quest-tagging mods | Prefix or renames quests | Direct conflict, load order decides |
-| Quest overhauls | Rewrite quest names as part of a rework | Their name wins if loaded later |
-| Translations / localisations | Replace `FULL` with translated strings | Their name wins, or ours does and you lose the translation |
-| Quest-removal mods | Delete or disable radiant quests | Our override may resurrect a record they removed |
-
-Everything else is safe by construction. Scripts, stages, objectives, aliases, conditions, rewards,
-dialogue, quest flags, start triggers and stop conditions are never touched, so mods that change
-those fields on the same quest merge cleanly — xEdit will show a conflict on the record, but only
-the name row is coloured.
+Scripts, stages, conditions, aliases, rewards, and quest flags are untouched, so gameplay and bugfix mods (such as UFO4P) do not lose their logic fixes when Quest Tagger loads after them.
 
 ## Load order
 
-Put the `QuestMarkers_*` plugins **after** anything that legitimately renames quests if you want
-their names, or **after** nothing if you want the tags. There is no correct answer; it depends which
-you care about more.
+Place `QuestMarkers_*.esp` **after** general patches if you want tagged quest names to win. Because the files are ESL-flagged `.esp` plugins rather than `.esl` masters, they can be ordered freely in your regular plugin list.
 
-If you want both — another mod's name *and* our tag — build from source with
-`USE_WINNING_OVERRIDE = True` in `GenerateQuestMarkers.pas`. That copies the current winning record
-and layers the tag onto whatever name is already there. The cost is that the other mod becomes a
-master of your plugin, so the result is a personal build, not something to redistribute.
+To combine another mod's renamed quests with Quest Tagger's prefixes on your own setup, generate personal plugins in FO4Edit with `USE_WINNING_OVERRIDE = True` in `Scripts/GenerateQuestMarkers.pas`.
 
 ## Translations
 
-The shipped plugins are English. If you play in another language, build from source: set
-`USE_WINNING_OVERRIDE = True` with your translation loaded, and the tags will be prepended to the
-translated names. The tag text itself is defined in one block at the top of
-`GenerateQuestMarkers.pas` (`LoadTags`) and in `Database/aliases.json` — translate both, keeping the
-strip list in `LoadTags` unchanged so old English tags are still recognised and removed.
+The prebuilt plugins use English quest names, so players on non-English installs will see English titles for tagged quests unless localized overrides are built.
+
+To build localized plugins from source:
+1. Optionally translate the tag words in `Database/aliases.json` (keep `legacyTags` intact so old tags still strip cleanly) and run `python package.py --no-zip` to regenerate `Database/tags.tsv` and `Database/strip.txt`.
+2. Load your localized game files in FO4Edit, set `USE_WINNING_OVERRIDE = True` in `GenerateQuestMarkers.pas`, and generate the variant plugins you use.
 
 ## Save games
 
-Safe to install mid-playthrough. `FULL` is read from the plugin at display time, not baked into the
-save, so tags appear on quests you already have.
+Safe to install, switch presets/variants, or uninstall mid-playthrough. Quest display names are read from loaded plugins at runtime rather than baked into save files, and no Papyrus scripts are added.
 
-Safe to uninstall mid-playthrough. Names revert to vanilla. Nothing is scripted, so there is no
-orphaned script data and no cleaning step.
+## Missing DLC & Creation Club
 
-## Missing DLC
-
-The installer greys out any DLC module whose master is not present, and the conditional install
-patterns additionally require the master to be active. A plugin with an unresolvable master cannot
-be installed by following the installer.
-
-If you install manually and get it wrong, the game will not load the plugin and xEdit will report a
-missing master. `AuditQuests.pas` and `GenerateQuestMarkers.pas` both report missing masters rather
-than producing a broken plugin.
-
-## Creation Club plugins
-
-The `NextGen` module masters whichever `cc*.esl` files are actually present, resolved at generation
-time by filename pattern. Creation Club filenames are not stable across game versions, which is why
-the database stores patterns like `cc*X02*.esl` rather than hardcoded names. If a pattern resolves
-to nothing, that entry is reported as `NOMASTER` and skipped.
-
-## Bethesda.net / console
-
-Not supported. The build pipeline depends on xEdit, and the packaging targets Vortex and MO2.
+- **Official DLC:** Each DLC has its own module (`FarHarbor`, `NukaWorld`, `Automatron`, `VaultTec`), gated in the FOMOD installer on its `.esm` master being active (`DLCCoast.esm`, `DLCNukaWorld.esm`, `DLCRobot.esm`, `DLCworkshop03.esm`).
+- **Creation Club (Next-Gen):** The `NextGen` module resolves `cc*.esl` filenames by pattern at build time in FO4Edit.
 
 ## Known limitations
 
-1. **Generated names.** Minutemen settlement quests display names built from `<Alias=Workshop>`
-   tokens. The tag is prepended before the token, which works, but the resulting entry can be long
-   in the descriptive style. Use the compact style if your Pip-Boy list looks cramped.
-2. **Duplicate display names.** A few quests share a display name across several QUST records
-   (Randolph Safehouse, Hull Breach and Butcher's Bill appear to have numbered variants). Name
-   matching reports these as ambiguous and tags only the first. Adding the EditorIDs from
-   `output/quests.candidate.tsv` resolves it.
-3. **Timer detection is heuristic.** Timed classification is inferred from script property names.
-   A mod that replaces a quest's script may change the result. Timed entries are never promoted past
-   `likely` on that signal alone.
+1. **Long tags in Full style:** Tags over 20 characters (such as `[Brotherhood of Steel Side Quest]`) combined with long settlement `<Alias=...>` names may truncate at the right edge of the Pip-Boy list. The **Mixed** (recommended) and **Compact** presets avoid this.
+2. **Duplicate display names:** Some display names (e.g., *Rogue Robot*, *Gunners*, *Help defend Raider Attack*) are shared by several `QUST` records. `quests.json` keys audited records by `editorID` and `formID` so each record is matched unambiguously.

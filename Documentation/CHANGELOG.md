@@ -3,6 +3,31 @@
 All notable changes to this project are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.0] - unreleased
+
+Upgrading from 1.x: uninstall the old version first. Plugin names, folders and tags all changed.
+
+### Added
+- **Presets:** Mixed (recommended), Compact only, Descriptive only, Full only, or Custom (Off or any style per quest group).
+- **Separator choice:** default (hyphen in Compact, space in Descriptive), hyphen everywhere, or space everywhere.
+- **Faction-aware tags:** faction main, side and radiant tiers for the Brotherhood, Institute, Railroad and Minutemen (`[BoS Main]`, `[BoS-S]`, `[BoS-R]`), plus `[Defend]` for settlement attacks and `[Companion]` for companion quests.
+- **DLC tiers:** main, side and radiant tags for Far Harbor, Nuka-World, Automatron and Vault-Tec Workshop.
+- **446 tagged quests, up from 262.** A scan of the game files added every quest whose name or objective lines can appear in the Pip-Boy, including Misc lines such as "Follow Pearl to the Cliff's Edge Hotel", "Speak to Harvey" and the Synth Refuge reports, Automatron Eyebot hunts, random encounters and DLC settlement attacks.
+- Installer options list example quests with their tags.
+
+### Changed
+- Tags now come from one table, `Database/aliases.json` (schema 3). The FO4Edit scripts read generated `tags.tsv` and `strip.txt` instead of hard-coded lists.
+- 12 plugins per style (`Main`, `FactionMain`, `FactionSide`, `FactionRadiant`, `Defend`, `Other`, `Companion`, `FarHarbor`, `NukaWorld`, `Automatron`, `VaultTec`, `NextGen`), at most 12 installed. DLC plugins install only when the DLC is active.
+- Quests that end after a fixed count are faction or DLC side quests; only endless ones are radiant. Blood Tide, Safe Passage, Hull Breach and Amoral Combat moved from radiant to side.
+- Only quests confirmed against the game records are tagged (`ALLOW_LIKELY = False`).
+- The installer is text only; mockups live in `design/` and are not shipped.
+
+### Fixed
+- *Powering Up* is Institute main, not Railroad.
+- Record `RRR09` is *Lost Soul* (Railroad side), not *High Ground*; *High Ground* (`RRR11`) is Railroad radiant.
+- *Shattered* was missing and is now tagged as main story.
+- Re-applying or switching styles never stacks tags; 1.x tags are cleaned up.
+
 ## [1.2.0] - 2026-09-10
 
 ### Added / Changed
@@ -41,39 +66,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [1.0.0] - unreleased
 
-First build. Framework, database and tooling are complete; the database has not yet been verified
-against a real installation, so this is not release-ready as-is. See "Verification status" below.
+First build. Framework, database and tooling are complete; the database had not yet been verified
+against a real installation.
 
 ### Added
-- Quest database (`Database/quests.json`) with 53 entries across four confidence states, an
-  `evidence` field per entry, and separate source / faction / behaviour axes.
-- Rule engine (`Database/radiant_rules.json`) with weighted record-level signals, hard exclusions
-  and EditorID family patterns for the Minutemen settlement quests.
-- Tag vocabulary (`Database/aliases.json`) for both descriptive and compact styles, plus the
-  longest-first strip list.
-- `Scripts/AuditQuests.pas` — read-only discovery pass. Classifies QUST records from Story Manager
-  references and quest flags, resolves FormIDs and EditorIDs, and is the only component permitted to
-  write confidence `verified`.
-- `Scripts/GenerateQuestMarkers.pas` — override generator. Touches only `QUST \ FULL - Name`.
-  Idempotent, style-switchable, with `DRY_RUN` and `USE_WINNING_OVERRIDE` modes.
-- `Scripts/ValidateQuestMarkers.pas` — post-build proof that no field outside `FULL` differs from the
-  master, that exactly one tag is present, and that each plugin is ESL-valid.
-- `build/package.py` — generates `quests.tsv`, `QUEST_DATABASE.md`, `fomod/ModuleConfig.xml`
-  (18 conditional install patterns) and `fomod/info.xml`, then packages the archive.
-- Four-page FOMOD: content selection, per-DLC picker, tag style, special categories. DLC options are
-  `NotUsable` when their master is missing.
-- Nine disjoint modules so installer toggles never produce two plugins overriding the same quest.
-- Documentation set: README, QUEST_DATABASE, IMPLEMENTATION, COMPATIBILITY, this file.
-
-### Verification status
-- `verified` entries: **0**. Verification requires reading QUST records in a real installation.
-- `likely`: 22 (tagged by default)
-- `unverified`: 10 (not tagged unless `ALLOW_UNVERIFIED` is enabled)
-- `excluded`: 11 (never tagged, reasons documented)
-- Every `formID` and `editorID` column is null pending the audit pass.
-
-### Not done
-- No plugins are shipped. `Plugins/` contains the folder tree and placeholders only.
-- Minutemen settlement quest families are defined as rules, not enumerated entries. The audit
-  materialises them.
-- `Documentation/QUEST_DATABASE.md` is generated and will change substantially after the first audit.
+- Initial quest database (`Database/quests.json`), rule engine (`Database/radiant_rules.json`), and tag vocabulary (`Database/aliases.json`).
+- xEdit scripts: `AuditQuests.pas`, `GenerateQuestMarkers.pas`, `ValidateQuestMarkers.pas`.
+- Initial `package.py` build script, FOMOD configuration, and documentation set.
