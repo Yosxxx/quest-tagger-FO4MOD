@@ -1,11 +1,11 @@
 {
-  "schemaVersion": 2,
-  "purpose": "Rules used by AuditQuests.pas to classify QUST records from the actual game files rather than from quest names. Spec section 8 and 13.",
+  "schemaVersion": 3,
+  "purpose": "Rules used by AuditQuests.pas to classify repeatable QUST records from game files rather than from quest names alone. Uses the Quest Tagger v2 tag keys and module layout defined in Database/aliases.json.",
 
   "hardExclusions": {
-    "comment": "A record matching any of these is never a tagging candidate, regardless of other signals.",
-    "noDisplayName": "QUST with an empty or missing FULL. These are controllers, dialogue holders and system quests - they never appear in the pilipboy log.",
-    "runOnceFlag": "DNAM\\Flags has 'Run Once' set. A run-once quest cannot be re-issued.",
+    "comment": "A record matching any of these is never a radiant candidate in the automated audit, regardless of other signals.",
+    "noDisplayName": "QUST with an empty or missing FULL. Controllers, dialogue holders and system quests never appear in the Pip-Boy quest list.",
+    "runOnceFlag": "DNAM\\Flags has 'Run Once' set. A run-once quest cannot be re-issued indefinitely.",
     "startGameEnabledWithoutStoryNode": "Start Game Enabled and not referenced by any SMQN - almost always a persistent system/controller quest.",
     "editorIDPrefixes": [
       "DialogueGeneric", "DialogueExport", "Dialogue", "Player", "Sys", "Debug",
@@ -15,13 +15,13 @@
   },
 
   "requiredPositiveSignals": {
-    "comment": "A record must satisfy minSignals of the following to be proposed as radiant. Weight is advisory - the audit reports each signal individually.",
+    "comment": "A record must score above minSignals to be proposed as radiant. Weight is summed; SMQN + EditorID family match reaches 'verified'.",
     "minSignals": 2,
     "signals": [
       {
         "id": "SMQN_REFERENCED",
         "weight": 3,
-        "description": "The QUST is referenced by a Story Manager Quest Node (SMQN). This is the strongest available record-level evidence that the engine issues the quest procedurally rather than once by script.",
+        "description": "The QUST is referenced by a Story Manager Quest Node (SMQN). Strongest record-level evidence that the engine issues the quest procedurally.",
         "howChecked": "ReferencedByCount / ReferencedByIndex, filtered on signature SMQN. Requires xEdit reference info to be built."
       },
       {
@@ -33,7 +33,7 @@
       {
         "id": "ALLOW_REPEATED_STAGES",
         "weight": 2,
-        "description": "DNAM\\Flags contains 'Allow repeated stages'. Set on quests whose stages are re-run for each new issue.",
+        "description": "DNAM\\Flags contains 'Allow repeated stages'. Set on quests whose stages re-run on each issue.",
         "howChecked": "String search on the flags edit value."
       },
       {
@@ -51,56 +51,64 @@
       {
         "id": "ALIAS_FORCED_FROM_EVENT",
         "weight": 1,
-        "description": "At least one quest alias is filled from a Story Manager event or by 'Find Matching Reference' rather than by a unique forced reference. Indicates rotating targets.",
-        "howChecked": "Alias flags inspection; advisory only, reported not enforced."
+        "description": "At least one quest alias is filled from a Story Manager event or rotating target/location alias.",
+        "howChecked": "Alias name inspection; advisory only."
       }
     ]
   },
 
   "radiantEditorIDPatterns": {
-    "comment": "Prefix families observed in Fallout 4 plugin structure. Matching sets EDITORID_PATTERN and proposes the listed tag. Never sufficient on its own.",
+    "comment": "Prefix families observed in Fallout 4 and official DLCs, mirrored in AuditQuests.pas (LoadPatterns). Note: sourcePlugin always overrides the EditorID pattern when they disagree (DLC .esm -> <dlc>_radiant unless already in <dlc>_*, cc*.esl -> nextgen), and the final module is always looked up from tags.tsv by tag.",
     "patterns": [
-      { "match": "RadiantOwned",        "mode": "prefix",   "tag": "settlement_defense",     "faction": "Minutemen", "module": "Settlement", "note": "Threats against player-owned settlements." },
-      { "match": "RadiantUnowned",      "mode": "prefix",   "tag": "minutemen_radiant",      "faction": "Minutemen", "module": "Settlement", "note": "Clear-and-claim quests for prospective settlements." },
-      { "match": "RadiantMinuteman",    "mode": "prefix",   "tag": "minutemen_radiant",      "faction": "Minutemen", "module": "Settlement", "note": "" },
-      { "match": "MinRecruit",          "mode": "prefix",   "tag": "settlement_establishment","faction": "Minutemen","module": "Settlement", "note": "Settler recruitment / settlement establishment family." },
-      { "match": "BoSR",                "mode": "prefix",   "tag": "brotherhood_radiant",    "faction": "Brotherhood of Steel", "module": "Vanilla", "note": "Brotherhood radiant family." },
-      { "match": "RRR",                 "mode": "prefix",   "tag": "railroad_radiant",       "faction": "Railroad", "module": "Vanilla", "note": "Railroad radiant family." },
-      { "match": "InstR",               "mode": "prefix",   "tag": "institute_radiant",      "faction": "Institute", "module": "Vanilla", "note": "Institute radiant family." },
-      { "match": "DLC01Radiant",        "mode": "prefix",   "tag": "automatron_radiant",     "faction": "Other", "module": "Automatron", "note": "" },
-      { "match": "DLC03Radiant",        "mode": "prefix",   "tag": "farharbor_radiant",      "faction": "Far Harbor", "module": "FarHarbor", "note": "" },
-      { "match": "DLC04Radiant",        "mode": "prefix",   "tag": "nukaworld_radiant",      "faction": "Nuka-World", "module": "NukaWorld", "note": "" },
-      { "match": "DLC04Raid",           "mode": "prefix",   "tag": "nukaworld_radiant",      "faction": "Nuka-World", "module": "NukaWorld", "note": "Outpost raiding family - confirm repeatability individually." },
-      { "match": "Radiant",             "mode": "contains", "tag": "radiant",                "faction": "Other", "module": null, "note": "Generic fallback. Reported as a candidate only, never auto-tagged." }
+      { "match": "WorkshopRaiderAttack",      "mode": "prefix",   "tag": "defend",             "faction": "Minutemen",            "module": "Defend",         "note": "Raider attack on player settlement." },
+      { "match": "WorkshopGunnerAttack",      "mode": "prefix",   "tag": "defend",             "faction": "Minutemen",            "module": "Defend",         "note": "Gunner attack on player settlement." },
+      { "match": "WorkshopSuperMutantAttack", "mode": "prefix",   "tag": "defend",             "faction": "Minutemen",            "module": "Defend",         "note": "Super Mutant attack on player settlement." },
+      { "match": "WorkshopMirelurkAttack",    "mode": "prefix",   "tag": "defend",             "faction": "Minutemen",            "module": "Defend",         "note": "Mirelurk attack on player settlement." },
+      { "match": "WorkshopSynthInfiltrator",  "mode": "prefix",   "tag": "defend",             "faction": "Minutemen",            "module": "Defend",         "note": "Synth infiltration/sabotage settlement defense." },
+      { "match": "RadiantOwned",              "mode": "prefix",   "tag": "defend",             "faction": "Minutemen",            "module": "Defend",         "note": "Settlement defense family." },
+      { "match": "MinRadiantOwned",           "mode": "prefix",   "tag": "mm_radiant",         "faction": "Minutemen",            "module": "FactionRadiant", "note": "Owned-settlement Minutemen radiants; 'Defend ...' entries on Fallout4.esm reclassify to defend / Defend." },
+      { "match": "RadiantUnowned",            "mode": "prefix",   "tag": "mm_radiant",         "faction": "Minutemen",            "module": "FactionRadiant", "note": "Clear-and-claim quests for prospective settlements." },
+      { "match": "RadiantMinuteman",          "mode": "prefix",   "tag": "mm_radiant",         "faction": "Minutemen",            "module": "FactionRadiant", "note": "Minutemen repeatable family." },
+      { "match": "MinRecruit",                "mode": "prefix",   "tag": "mm_radiant",         "faction": "Minutemen",            "module": "FactionRadiant", "note": "Minutemen settlement recruitment/assistance repeatables (one-time starters curated as mm_side)." },
+      { "match": "BoSR",                      "mode": "prefix",   "tag": "bos_radiant",        "faction": "Brotherhood of Steel", "module": "FactionRadiant", "note": "Brotherhood radiant family." },
+      { "match": "BoSFFMaster",               "mode": "prefix",   "tag": "bos_radiant",        "faction": "Brotherhood of Steel", "module": "FactionRadiant", "note": "Brotherhood repeatable research/collection master." },
+      { "match": "RRR",                       "mode": "prefix",   "tag": "rr_radiant",         "faction": "Railroad",             "module": "FactionRadiant", "note": "Railroad repeatable family; fixed-count series are curated as rr_side in quests.json." },
+      { "match": "InstR",                     "mode": "prefix",   "tag": "inst_radiant",       "faction": "Institute",            "module": "FactionRadiant", "note": "Institute radiant family; fixed-count/one-off entries curated as inst_side." },
+      { "match": "FFDiamondCityWanted",       "mode": "prefix",   "tag": "radiant",            "faction": "Other",                "module": "Other",          "note": "Diamond City bounty board repeatables (no faction)." },
+      { "match": "DLC01Radiant",              "mode": "prefix",   "tag": "automatron_radiant", "faction": "Other",                "module": "Automatron",     "note": "Automatron radiant family." },
+      { "match": "DLC01MQPostQuestRadiant",   "mode": "prefix",   "tag": "automatron_radiant", "faction": "Other",                "module": "Automatron",     "note": "Rogue Robot post-campaign radiant." },
+      { "match": "DLC03Radiant",              "mode": "prefix",   "tag": "farharbor_radiant",  "faction": "Far Harbor",           "module": "FarHarbor",      "note": "Far Harbor radiant family." },
+      { "match": "DLC03WorkshopRadiant",      "mode": "prefix",   "tag": "farharbor_radiant",  "faction": "Far Harbor",           "module": "FarHarbor",      "note": "Far Harbor settlement radiant family." },
+      { "match": "DLC04Radiant",              "mode": "prefix",   "tag": "nukaworld_radiant",  "faction": "Nuka-World",           "module": "NukaWorld",      "note": "Nuka-World radiant family." },
+      { "match": "DLC04Raid",                 "mode": "prefix",   "tag": "nukaworld_radiant",  "faction": "Nuka-World",           "module": "NukaWorld",      "note": "Nuka-World Commonwealth outpost raiding family." },
+      { "match": "DLC04_RQ_",                 "mode": "prefix",   "tag": "nukaworld_radiant",  "faction": "Nuka-World",           "module": "NukaWorld",      "note": "Nuka-World gang boss radiant quests." },
+      { "match": "DLC06",                     "mode": "prefix",   "tag": "vaulttec_radiant",   "faction": "Other",                "module": "VaultTec",       "note": "Vault-Tec Workshop radiant check." },
+      { "match": "Radiant",                   "mode": "contains", "tag": "radiant",            "faction": "Other",                "module": null,             "note": "Generic fallback; sourcePlugin rule selects final tag, and tags.tsv provides module." }
     ]
   },
 
   "timedSignals": {
-    "comment": "Heuristics for the [Timed - Radiant] category. All results are proposed as 'likely' at best - confirm manually.",
+    "comment": "Advisory metadata for quests.json timed boolean. In v2, timed quests keep their faction/defend tag rather than a separate [Timed] tag.",
     "vmadPropertyNameContains": ["Timer", "TimeLimit", "DaysTo", "DaysUntil", "FailTime", "GameDaysTo"],
-    "attachedScriptNameContains": ["Timer", "TimeLimit"],
-    "note": "Most Minutemen settlement-threat quests fail after a fixed number of in-game days. Detection is by script property, so mods that replace those scripts may change the result."
+    "attachedScriptNameContains": ["Timer", "TimeLimit"]
   },
 
   "settlementSignals": {
-    "comment": "Heuristics for settlement classification.",
+    "comment": "Advisory metadata for settlementRelated boolean. Settlement attacks use tag 'defend' (module 'Defend'); other Minutemen repeatables use 'mm_radiant' (module 'FactionRadiant').",
     "aliasNameContains": ["Workshop", "Settlement", "Settler"],
-    "fullNameContainsToken": ["<Alias=Workshop", "<Alias=Settlement"],
-    "note": "Settlement involvement alone never sets a radiant tag (spec 13). It only selects between the settlement tag variants once a quest already qualifies."
+    "fullNameContainsToken": ["<Alias=Workshop", "<Alias=Settlement", "<Alias=ActualLocation"]
   },
 
   "moduleAssignment": {
-    "comment": "Modules are disjoint so that FOMOD toggles never produce two plugins overriding the same QUST.",
-    "order": [
-      { "if": "sourcePlugin matches cc*", "module": "NextGen" },
-      { "if": "sourcePlugin == Fallout4.esm and timed == true", "module": "Timed" },
-      { "if": "sourcePlugin == Fallout4.esm and category starts with Settlement", "module": "Settlement" },
-      { "if": "sourcePlugin == DLCRobot.esm", "module": "Automatron" },
-      { "if": "sourcePlugin == DLCCoast.esm", "module": "FarHarbor" },
-      { "if": "sourcePlugin == DLCNukaWorld.esm", "module": "NukaWorld" },
-      { "if": "sourcePlugin == DLCworkshop03.esm", "module": "VaultTec" },
-      { "if": "sourcePlugin == DLCworkshop01.esm or DLCworkshop02.esm", "module": "OtherDLC" },
-      { "if": "sourcePlugin == Fallout4.esm", "module": "Vanilla" }
-    ]
+    "comment": "Source plugin wins over EditorID pattern when resolving the tag, and the module is always derived from Database/tags.tsv (column 6) so an invalid (tag, module) pair can never be emitted.",
+    "tagResolutionOrder": [
+      { "if": "sourcePlugin matches cc*", "tag": "nextgen", "note": "Always overrides any EditorID pattern." },
+      { "if": "sourcePlugin == DLCRobot.esm", "tag": "automatron_radiant (unless pattern already matched automatron_*)" },
+      { "if": "sourcePlugin == DLCCoast.esm", "tag": "farharbor_radiant (unless pattern already matched farharbor_*)" },
+      { "if": "sourcePlugin == DLCNukaWorld.esm", "tag": "nukaworld_radiant (unless pattern already matched nukaworld_*)" },
+      { "if": "sourcePlugin == DLCworkshop03.esm", "tag": "vaulttec_radiant (unless pattern already matched vaulttec_*)" },
+      { "if": "other sourcePlugin (e.g. Fallout4.esm)", "tag": "keep non-DLC pattern tag (with 'Defend ...' on mm_radiant reclassified to defend), else fallback to radiant" }
+    ],
+    "moduleLookup": "module = tags.tsv[tag].module (from Database/aliases.json)"
   }
 }

@@ -1,226 +1,475 @@
 {
-  "schemaVersion": 2,
-  "purpose": "Tag vocabulary. The 'strip' list is what makes re-running the generator idempotent and lets a user switch tag styles without stacking prefixes (spec section 14).",
-  "styles": {
-    "descriptive": {
-      "main": "[Main]",
-      "bos": "[Brotherhood of Steel]",
-      "bos_main": "[Brotherhood of Steel]",
-      "inst": "[Institute]",
-      "inst_main": "[Institute]",
-      "mm": "[Minutemen]",
-      "mm_main": "[Minutemen]",
-      "rr": "[Railroad]",
-      "rr_main": "[Railroad]",
-      "bos_side": "[Brotherhood Side Quest]",
-      "inst_side": "[Institute Side Quest]",
-      "mm_side": "[Minutemen Side Quest]",
-      "rr_side": "[Railroad Side Quest]",
-      "side": "[Side Quest]",
-      "radiant": "[Radiant]",
-      "minutemen_radiant": "[Radiant]",
-      "brotherhood_radiant": "[Radiant]",
-      "railroad_radiant": "[Radiant]",
-      "institute_radiant": "[Radiant]",
-      "settlement_defense": "[Radiant]",
-      "settlement_radiant": "[Radiant]",
-      "settlement_establishment": "[Radiant]",
-      "defend": "[Radiant]",
-      "timed": "[Radiant]",
-      "timed_radiant": "[Radiant]",
-      "dlc": "[DLC]",
-      "automatron_main": "[Automatron]",
-      "farharbor_main": "[Far Harbor]",
-      "nukaworld_main": "[Nuka-World]",
-      "vaulttec_main": "[Vault-Tec]",
-      "farharbor_radiant": "[Radiant]",
-      "nukaworld_radiant": "[Radiant]",
-      "automatron_radiant": "[Radiant]",
-      "vaulttec_radiant": "[Radiant]",
-      "cc": "[Creation Club]",
-      "nextgen": "[Creation Club]"
+  "schemaVersion": 3,
+  "purpose": "Single source of the tag vocabulary. package.py turns it into tags.tsv and strip.txt for the xEdit scripts, and into the FOMOD installer. In a tag, \"|\" is where the separator goes.",
+  "variants": {
+    "compact-hyphen": {
+      "style": "compact",
+      "separator": "-",
+      "folder": "CompactHyphen"
     },
-    "compact": {
-      "main": "[M]",
-      "bos": "[BOS]",
-      "bos_main": "[BOS]",
-      "inst": "[INST]",
-      "inst_main": "[INST]",
-      "mm": "[MM]",
-      "mm_main": "[MM]",
-      "rr": "[RR]",
-      "rr_main": "[RR]",
-      "bos_side": "[BOS-S]",
-      "inst_side": "[INST-S]",
-      "mm_side": "[MM-S]",
-      "rr_side": "[RR-S]",
-      "side": "[S]",
-      "radiant": "[R]",
-      "minutemen_radiant": "[R]",
-      "brotherhood_radiant": "[R]",
-      "railroad_radiant": "[R]",
-      "institute_radiant": "[R]",
-      "settlement_defense": "[R]",
-      "settlement_radiant": "[R]",
-      "settlement_establishment": "[R]",
-      "defend": "[R]",
-      "timed": "[R]",
-      "timed_radiant": "[R]",
-      "dlc": "[DLC]",
-      "automatron_main": "[DLC]",
-      "farharbor_main": "[DLC]",
-      "nukaworld_main": "[DLC]",
-      "vaulttec_main": "[DLC]",
-      "farharbor_radiant": "[R]",
-      "nukaworld_radiant": "[R]",
-      "automatron_radiant": "[R]",
-      "vaulttec_radiant": "[R]",
-      "cc": "[CC]",
-      "nextgen": "[CC]"
+    "compact-space": {
+      "style": "compact",
+      "separator": " ",
+      "folder": "CompactSpace"
+    },
+    "descriptive-space": {
+      "style": "descriptive",
+      "separator": " ",
+      "folder": "DescriptiveSpace"
+    },
+    "descriptive-hyphen": {
+      "style": "descriptive",
+      "separator": "-",
+      "folder": "DescriptiveHyphen"
+    },
+    "full": {
+      "style": "full",
+      "separator": " ",
+      "folder": "Full"
     }
   },
-  "stripOrder": {
-    "comment": "The generator strips these from the front of a display name before applying the new tag. Longest first so that '[Settlement - Establishment]' is not partially matched by '[Settlement - Radiant]'. Only exact bracketed tokens from this list are stripped - an unrelated name that happens to start with '[' is left alone.",
-    "sortBy": "length descending",
-    "list": [
-      "[BROTHERHOOD SIDE QUEST]",
-      "[Brotherhood Side Quest]",
-      "[BROTHERHOOD OF STEEL]",
-      "[Institute Side Quest]",
-      "[Minutemen Side Quest]",
-      "[Brotherhood of Steel]",
-      "[INSTITUTE SIDE QUEST]",
-      "[MINUTEMEN SIDE QUEST]",
-      "[Railroad Side Quest]",
-      "[RAILROAD SIDE QUEST]",
-      "[Minutemen - Main]",
-      "[Institute - Main]",
-      "[Railroad - Main]",
-      "[Creation Club]",
-      "[SIDE QUEST]",
-      "[Automatron]",
-      "[Nuka-World]",
-      "[Side Quest]",
-      "[Far Harbor]",
-      "[BoS - Main]",
-      "[Institute]",
-      "[Vault-Tec]",
-      "[MINUTEMEN]",
-      "[INSTITUTE]",
-      "[Minutemen]",
-      "[Railroad]",
-      "[RAILROAD]",
-      "[RADIANT]",
-      "[Radiant]",
-      "[Defend]",
-      "[INST-S]",
-      "[Timed]",
-      "[BOS-S]",
-      "[INST]",
-      "[Inst]",
-      "[Side]",
-      "[RR-S]",
-      "[MAIN]",
-      "[Main]",
-      "[MM-S]",
-      "[BoS]",
-      "[BOS]",
-      "[DLC]",
-      "[RR]",
-      "[MM]",
-      "[CC]",
-      "[M]",
-      "[S]",
-      "[T]",
-      "[D]",
-      "[R]"
-    ]
+  "defaultSeparator": {
+    "compact": "-",
+    "descriptive": " ",
+    "full": " "
   },
-  "modules": {
+  "tags": {
+    "main": {
+      "module": "Main",
+      "compact": "M",
+      "descriptive": "Main",
+      "full": "Main"
+    },
+    "bos": {
+      "module": "FactionMain",
+      "compact": "BoS|M",
+      "descriptive": "BoS|Main",
+      "full": "Brotherhood of Steel|Main"
+    },
+    "bos_side": {
+      "module": "FactionSide",
+      "compact": "BoS|S",
+      "descriptive": "BoS|Side",
+      "full": "Brotherhood of Steel|Side Quest"
+    },
+    "bos_radiant": {
+      "module": "FactionRadiant",
+      "compact": "BoS|R",
+      "descriptive": "BoS|Radiant",
+      "full": "Brotherhood of Steel|Radiant"
+    },
+    "inst": {
+      "module": "FactionMain",
+      "compact": "Inst|M",
+      "descriptive": "Inst|Main",
+      "full": "Institute|Main"
+    },
+    "inst_side": {
+      "module": "FactionSide",
+      "compact": "Inst|S",
+      "descriptive": "Inst|Side",
+      "full": "Institute|Side Quest"
+    },
+    "inst_radiant": {
+      "module": "FactionRadiant",
+      "compact": "Inst|R",
+      "descriptive": "Inst|Radiant",
+      "full": "Institute|Radiant"
+    },
+    "rr": {
+      "module": "FactionMain",
+      "compact": "RR|M",
+      "descriptive": "RR|Main",
+      "full": "Railroad|Main"
+    },
+    "rr_side": {
+      "module": "FactionSide",
+      "compact": "RR|S",
+      "descriptive": "RR|Side",
+      "full": "Railroad|Side Quest"
+    },
+    "rr_radiant": {
+      "module": "FactionRadiant",
+      "compact": "RR|R",
+      "descriptive": "RR|Radiant",
+      "full": "Railroad|Radiant"
+    },
+    "mm": {
+      "module": "FactionMain",
+      "compact": "MM|M",
+      "descriptive": "MM|Main",
+      "full": "Minutemen|Main"
+    },
+    "mm_side": {
+      "module": "FactionSide",
+      "compact": "MM|S",
+      "descriptive": "MM|Side",
+      "full": "Minutemen|Side Quest"
+    },
+    "mm_radiant": {
+      "module": "FactionRadiant",
+      "compact": "MM|R",
+      "descriptive": "MM|Radiant",
+      "full": "Minutemen|Radiant"
+    },
+    "defend": {
+      "module": "Defend",
+      "compact": "DEF",
+      "descriptive": "Defend",
+      "full": "Defend"
+    },
+    "radiant": {
+      "module": "Other",
+      "compact": "R",
+      "descriptive": "Radiant",
+      "full": "Radiant"
+    },
+    "side": {
+      "module": "Other",
+      "compact": "S",
+      "descriptive": "Side",
+      "full": "Side Quest"
+    },
+    "companion": {
+      "module": "Companion",
+      "compact": "COMP",
+      "descriptive": "Companion",
+      "full": "Companion"
+    },
+    "farharbor_main": {
+      "module": "FarHarbor",
+      "compact": "FH",
+      "descriptive": "Far Harbor",
+      "full": "Far Harbor"
+    },
+    "farharbor_side": {
+      "module": "FarHarbor",
+      "compact": "FH|S",
+      "descriptive": "Far Harbor Side",
+      "full": "Far Harbor|Side Quest"
+    },
+    "farharbor_radiant": {
+      "module": "FarHarbor",
+      "compact": "FH|R",
+      "descriptive": "Far Harbor Radiant",
+      "full": "Far Harbor|Radiant"
+    },
+    "nukaworld_main": {
+      "module": "NukaWorld",
+      "compact": "NW",
+      "descriptive": "Nuka-World",
+      "full": "Nuka-World"
+    },
+    "nukaworld_side": {
+      "module": "NukaWorld",
+      "compact": "NW|S",
+      "descriptive": "Nuka-World Side",
+      "full": "Nuka-World|Side Quest"
+    },
+    "nukaworld_radiant": {
+      "module": "NukaWorld",
+      "compact": "NW|R",
+      "descriptive": "Nuka-World Radiant",
+      "full": "Nuka-World|Radiant"
+    },
+    "automatron_main": {
+      "module": "Automatron",
+      "compact": "AUT",
+      "descriptive": "Automatron",
+      "full": "Automatron"
+    },
+    "automatron_side": {
+      "module": "Automatron",
+      "compact": "AUT|S",
+      "descriptive": "Automatron Side",
+      "full": "Automatron|Side Quest"
+    },
+    "automatron_radiant": {
+      "module": "Automatron",
+      "compact": "AUT|R",
+      "descriptive": "Automatron Radiant",
+      "full": "Automatron|Radiant"
+    },
+    "vaulttec_main": {
+      "module": "VaultTec",
+      "compact": "VT",
+      "descriptive": "Vault-Tec",
+      "full": "Vault-Tec"
+    },
+    "vaulttec_side": {
+      "module": "VaultTec",
+      "compact": "VT|S",
+      "descriptive": "Vault-Tec Side",
+      "full": "Vault-Tec|Side Quest"
+    },
+    "vaulttec_radiant": {
+      "module": "VaultTec",
+      "compact": "VT|R",
+      "descriptive": "Vault-Tec Radiant",
+      "full": "Vault-Tec|Radiant"
+    },
+    "nextgen": {
+      "module": "NextGen",
+      "compact": "CC",
+      "descriptive": "Creation Club",
+      "full": "Creation Club"
+    }
+  },
+  "groups": {
     "Main": {
-      "plugin": "QuestMarkers_Main.esp",
-      "masters": [
-        "Fallout4.esm"
+      "label": "Main story",
+      "modules": [
+        "Main"
       ]
     },
-    "Side": {
-      "plugin": "QuestMarkers_Side.esp",
-      "masters": [
-        "Fallout4.esm"
+    "FactionMain": {
+      "label": "Faction main story",
+      "modules": [
+        "FactionMain"
       ]
     },
-    "Radiant": {
-      "plugin": "QuestMarkers_Radiant.esp",
-      "masters": [
-        "Fallout4.esm"
+    "FactionSide": {
+      "label": "Faction side quests",
+      "modules": [
+        "FactionSide"
+      ]
+    },
+    "FactionRadiant": {
+      "label": "Faction radiant quests",
+      "modules": [
+        "FactionRadiant"
       ]
     },
     "Defend": {
-      "plugin": "QuestMarkers_Defend.esp",
-      "masters": [
-        "Fallout4.esm"
+      "label": "Settlement defense",
+      "modules": [
+        "Defend"
       ]
     },
-    "Vanilla": {
-      "plugin": "QuestMarkers_Vanilla.esp",
-      "masters": [
-        "Fallout4.esm"
+    "Other": {
+      "label": "Side and radiant quests with no faction",
+      "modules": [
+        "Other"
       ]
     },
-    "Settlement": {
-      "plugin": "QuestMarkers_Settlement.esp",
-      "masters": [
-        "Fallout4.esm"
+    "Companion": {
+      "label": "Companion quests",
+      "modules": [
+        "Companion"
       ]
     },
-    "Timed": {
-      "plugin": "QuestMarkers_Timed.esp",
-      "masters": [
-        "Fallout4.esm"
+    "DLC": {
+      "label": "DLC quests",
+      "modules": [
+        "FarHarbor",
+        "NukaWorld",
+        "Automatron",
+        "VaultTec"
       ]
     },
-    "Automatron": {
-      "plugin": "QuestMarkers_Automatron.esp",
-      "masters": [
-        "Fallout4.esm",
-        "DLCRobot.esm"
+    "CreationClub": {
+      "label": "Creation Club (Next-Gen) quests",
+      "modules": [
+        "NextGen"
       ]
+    }
+  },
+  "presets": {
+    "mixed": {
+      "label": "Mixed",
+      "default": "descriptive",
+      "overrides": {
+        "FactionSide": "compact",
+        "FactionRadiant": "compact"
+      }
+    },
+    "compact": {
+      "label": "Compact only",
+      "default": "compact",
+      "overrides": {}
+    },
+    "descriptive": {
+      "label": "Descriptive only",
+      "default": "descriptive",
+      "overrides": {}
+    },
+    "full": {
+      "label": "Full only",
+      "default": "full",
+      "overrides": {}
+    }
+  },
+  "lengthWarning": 20,
+  "legacyTags": [
+    "[Minutemen - Settlement Defense]",
+    "[Settlement - Establishment]",
+    "[Brotherhood Side Quest]",
+    "[BROTHERHOOD SIDE QUEST]",
+    "[Brotherhood - Radiant]",
+    "[Automatron - Radiant]",
+    "[Brotherhood of Steel]",
+    "[BROTHERHOOD OF STEEL]",
+    "[Far Harbor - Radiant]",
+    "[Institute Side Quest]",
+    "[INSTITUTE SIDE QUEST]",
+    "[Minutemen Side Quest]",
+    "[MINUTEMEN SIDE QUEST]",
+    "[Nuka-World - Radiant]",
+    "[Settlement - Radiant]",
+    "[Institute - Radiant]",
+    "[Minutemen - Radiant]",
+    "[Railroad Side Quest]",
+    "[RAILROAD SIDE QUEST]",
+    "[Vault-Tec - Radiant]",
+    "[Railroad - Radiant]",
+    "[Settlement Defense]",
+    "[Automatron-Radiant]",
+    "[Far Harbor-Radiant]",
+    "[Nuka-World-Radiant]",
+    "[Vault-Tec-Radiant]",
+    "[Institute - Main]",
+    "[Minutemen - Main]",
+    "[Railroad - Main]",
+    "[Automatron-Side]",
+    "[Far Harbor-Side]",
+    "[Nuka-World-Side]",
+    "[Timed - Radiant]",
+    "[Vault-Tec-Side]",
+    "[Creation Club]",
+    "[Brotherhood]",
+    "[Automatron]",
+    "[BoS - Main]",
+    "[Far Harbor]",
+    "[Nuka-World]",
+    "[Settlement]",
+    "[Side Quest]",
+    "[SIDE QUEST]",
+    "[Institute]",
+    "[INSTITUTE]",
+    "[Minutemen]",
+    "[MINUTEMEN]",
+    "[Vault-Tec]",
+    "[Next-Gen]",
+    "[Railroad]",
+    "[RAILROAD]",
+    "[Radiant]",
+    "[RADIANT]",
+    "[SET-DEF]",
+    "[Defend]",
+    "[INST-S]",
+    "[MM-DEF]",
+    "[BOS-S]",
+    "[R-BOS]",
+    "[R-INT]",
+    "[R-SET]",
+    "[Timed]",
+    "[Inst]",
+    "[INST]",
+    "[Main]",
+    "[MAIN]",
+    "[MM-S]",
+    "[R-AT]",
+    "[R-FH]",
+    "[R-MM]",
+    "[R-NW]",
+    "[R-RR]",
+    "[R-VW]",
+    "[RR-S]",
+    "[Side]",
+    "[BoS]",
+    "[BOS]",
+    "[DEF]",
+    "[DLC]",
+    "[AT]",
+    "[CC]",
+    "[FH]",
+    "[MM]",
+    "[NG]",
+    "[NW]",
+    "[RR]",
+    "[VW]",
+    "[D]",
+    "[M]",
+    "[R]",
+    "[S]",
+    "[T]"
+  ],
+  "modules": {
+    "Main": {
+      "masters": [
+        "Fallout4.esm"
+      ],
+      "plugin": "QuestMarkers_Main.esp"
+    },
+    "FactionMain": {
+      "masters": [
+        "Fallout4.esm"
+      ],
+      "plugin": "QuestMarkers_FactionMain.esp"
+    },
+    "FactionSide": {
+      "masters": [
+        "Fallout4.esm"
+      ],
+      "plugin": "QuestMarkers_FactionSide.esp"
+    },
+    "FactionRadiant": {
+      "masters": [
+        "Fallout4.esm"
+      ],
+      "plugin": "QuestMarkers_FactionRadiant.esp"
+    },
+    "Defend": {
+      "masters": [
+        "Fallout4.esm"
+      ],
+      "plugin": "QuestMarkers_Defend.esp"
+    },
+    "Other": {
+      "masters": [
+        "Fallout4.esm"
+      ],
+      "plugin": "QuestMarkers_Other.esp"
+    },
+    "Companion": {
+      "masters": [
+        "Fallout4.esm"
+      ],
+      "plugin": "QuestMarkers_Companion.esp"
     },
     "FarHarbor": {
-      "plugin": "QuestMarkers_FarHarbor.esp",
       "masters": [
         "Fallout4.esm",
         "DLCCoast.esm"
-      ]
+      ],
+      "plugin": "QuestMarkers_FarHarbor.esp"
     },
     "NukaWorld": {
-      "plugin": "QuestMarkers_NukaWorld.esp",
       "masters": [
         "Fallout4.esm",
         "DLCNukaWorld.esm"
-      ]
+      ],
+      "plugin": "QuestMarkers_NukaWorld.esp"
+    },
+    "Automatron": {
+      "masters": [
+        "Fallout4.esm",
+        "DLCRobot.esm"
+      ],
+      "plugin": "QuestMarkers_Automatron.esp"
     },
     "VaultTec": {
-      "plugin": "QuestMarkers_VaultTec.esp",
       "masters": [
         "Fallout4.esm",
         "DLCworkshop03.esm"
-      ]
-    },
-    "OtherDLC": {
-      "plugin": "QuestMarkers_OtherDLC.esp",
-      "masters": [
-        "Fallout4.esm",
-        "DLCworkshop01.esm",
-        "DLCworkshop02.esm"
-      ]
+      ],
+      "plugin": "QuestMarkers_VaultTec.esp"
     },
     "NextGen": {
-      "plugin": "QuestMarkers_NextGen.esp",
       "masters": [
-        "Fallout4.esm",
-        "<resolved cc*.esl files>"
-      ]
+        "Fallout4.esm"
+      ],
+      "plugin": "QuestMarkers_NextGen.esp"
     }
   },
   "dlcPlugins": {
