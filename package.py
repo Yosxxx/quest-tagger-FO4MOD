@@ -1,59 +1,66 @@
 #!/usr/bin/env python3
 """
-Radiant Quest Marker - build script.
+Quest Tagger - build script.
 
-  python build/package.py            # generate everything
-  python build/package.py --no-zip   # skip the archive
+  python package.py                  # generate everything and build release zip
+  python package.py --no-zip         # skip the archive
+  python package.py --allow-missing  # build dist/QuestTagger-<ver>-TEST.zip when .esp files are missing
 
 Generates:
-  Database/quests.tsv                 input for GenerateQuestMarkers.pas
-  Documentation/QUEST_DATABASE.md     human readable database
-  fomod/ModuleConfig.xml              installer definition
-  dist/RadiantQuestMarker-<ver>.7z    (zip fallback if 7z is unavailable)
+  Database/quests.tsv                 quest rows for xEdit scripts
+  Database/tags.tsv                   rendered tags per variant + module for xEdit scripts
+  Database/strip.txt                  longest-first strip list (all variants + legacy)
+  Documentation/QUEST_DATABASE.md     human-readable quest database
+  fomod/ModuleConfig.xml              FOMOD installer definition
+  fomod/info.xml                      FOMOD metadata
+  Plugins/<Variant>/<Module>/         60 plugin directories (12 modules x 5 variants)
+  dist/QuestTagger-<ver>.zip          release archive
 
-The JSON in Database/ is the single source of truth. Never hand-edit the
-generated files - edit quests.json and re-run this.
+The JSON files in Database/ are the single source of truth. Never hand-edit the
+generated files - edit aliases.json or quests.json and re-run this script.
 """
 
 import argparse
 import json
-import os
 import shutil
-import subprocess
 import sys
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-VERSION = "1.2.0"
+NAME = "Quest Tagger"
+VERSION = "2.0.0"
+AUTHOR = "z6k"
+WEBSITE = "https://www.nexusmods.com/fallout4/mods/108740"
 _DIR = Path(__file__).resolve().parent
 ROOT = _DIR if (_DIR / "Database").exists() else _DIR.parent
 
-# module -> (plugin name, required master esm, fomod flag, display name)
-MODULES = {
-    "Main":       ("QuestMarkers_Main.esp",       "Fallout4.esm",       "mod_main",       "Main story & faction paths"),
-    "Side":       ("QuestMarkers_Side.esp",       "Fallout4.esm",       "mod_side",       "Side quests"),
-    "Radiant":    ("QuestMarkers_Radiant.esp",    "Fallout4.esm",       "mod_radiant",    "Radiant & repeatable"),
-    "Defend":     ("QuestMarkers_Defend.esp",     "Fallout4.esm",       "mod_defend",     "Settlement defense"),
-    "Vanilla":    ("QuestMarkers_Vanilla.esp",    "Fallout4.esm",       "mod_vanilla",    "Base game"),
-    "Settlement": ("QuestMarkers_Settlement.esp", "Fallout4.esm",       "mod_settlement", "Settlement quests"),
-    "Timed":      ("QuestMarkers_Timed.esp",      "Fallout4.esm",       "mod_timed",      "Timed radiant quests"),
-    "Automatron": ("QuestMarkers_Automatron.esp", "DLCRobot.esm",       "mod_automatron", "Automatron"),
-    "FarHarbor":  ("QuestMarkers_FarHarbor.esp",  "DLCCoast.esm",       "mod_farharbor",  "Far Harbor"),
-    "NukaWorld":  ("QuestMarkers_NukaWorld.esp",  "DLCNukaWorld.esm",   "mod_nukaworld",  "Nuka-World"),
-    "VaultTec":   ("QuestMarkers_VaultTec.esp",   "DLCworkshop03.esm",  "mod_vaulttec",   "Vault-Tec Workshop"),
-    "OtherDLC":   ("QuestMarkers_OtherDLC.esp",   "DLCworkshop02.esm",  "mod_otherdlc",   "Contraptions / Wasteland Workshop"),
-    "NextGen":    ("QuestMarkers_NextGen.esp",    None,                 "mod_nextgen",    "Next-Gen / Creation Club"),
-}
+VARIANT_ORDER = [
+    "compact-hyphen",
+    "compact-space",
+    "descriptive-space",
+    "descriptive-hyphen",
+    "full",
+]
 
-STYLES = {"desc": "Descriptive", "sym": "Compact"}
+FACTION_ORDER = [
+    "Minutemen",
+    "Brotherhood of Steel",
+    "Railroad",
+    "Institute",
+    "Far Harbor",
+    "Nuka-World",
+    "Other",
+]
 
-FACTION_ORDER = ["Minutemen", "Brotherhood of Steel", "Railroad", "Institute",
-                 "Far Harbor", "Nuka-World", "Other"]
-SOURCE_ORDER = [(None, "Vanilla"), ("Automatron", "Automatron"),
-                ("Far Harbor", "Far Harbor"), ("Nuka-World", "Nuka-World"),
-                ("Vault-Tec Workshop", "Vault-Tec Workshop"),
-                ("Creation Club", "Next-Gen / Creation Club")]
+SOURCE_ORDER = [
+    (None, "Vanilla"),
+    ("Automatron", "Automatron"),
+    ("Far Harbor", "Far Harbor"),
+    ("Nuka-World", "Nuka-World"),
+    ("Vault-Tec Workshop", "Vault-Tec Workshop"),
+    ("Creation Club", "Creation Club (Next-Gen)"),
+]
 
 
 def load_db():
@@ -66,11 +73,49 @@ def load_aliases():
         return json.load(fh)
 
 
-# ------------------------------------------------------------------ TSV
+def render_tag(aliases, tag_key, variant_key):
+    """Render a tag key for a given variant: replace '|' with separator and wrap in [ ]."""
+    tag_entry = aliases["tags"][tag_key]
+    variant = aliases["variants"][variant_key]
+    raw = tag_entry[variant["style"]].replace("|", variant["separator"])
+    return f"[{raw}]"
 
-def write_tsv(db):
+
+def default_variant_for_style(aliases, style):
+    """Return the variant key that uses defaultSeparator[style]."""
+    sep = aliases["defaultSeparator"][style]
+    for vkey in VARIANT_ORDER:
+        v = aliases["variants"][vkey]
+        if v["style"] == style and v["separator"] == sep:
+            return vkey
+    raise KeyError(f"No default variant for style {style!r}")
+
+
+def build_strip_list(aliases):
+    """All rendered tags across all variants plus legacyTags, longest first, deduplicated CI."""
+    candidates = []
+    for tag_key in aliases["tags"]:
+        for vkey in VARIANT_ORDER:
+            candidates.append(render_tag(aliases, tag_key, vkey))
+    candidates.extend(aliases.get("legacyTags", []))
+
+    seen = set()
+    unique = []
+    for item in candidates:
+        low = item.lower()
+        if low not in seen:
+            seen.add(low)
+            unique.append(item)
+
+    unique.sort(key=lambda s: (-len(s), s.lower()))
+    return unique
+
+
+# ------------------------------------------------------------------ TSV / TXT
+
+def write_quests_tsv(db):
     out = [
-        "# Generated by build/package.py - do not hand edit.",
+        "# Generated by package.py - do not hand edit.",
         "# Source of truth: Database/quests.json",
         "# formID|editorID|originalName|tag|category|faction|dlc|repeatable|"
         "timed|settlementRelated|sourcePlugin|module|confidence|evidence",
@@ -97,11 +142,38 @@ def write_tsv(db):
     print(f"  wrote {path.relative_to(ROOT)} ({len(db['quests'])} rows)")
 
 
+def write_tags_tsv(aliases):
+    out = [
+        "# Generated by package.py - do not hand edit.",
+        "# Source of truth: Database/aliases.json",
+        "# key|" + "|".join(VARIANT_ORDER) + "|module",
+    ]
+    for tag_key, tinfo in aliases["tags"].items():
+        cols = (
+            [tag_key]
+            + [render_tag(aliases, tag_key, v) for v in VARIANT_ORDER]
+            + [tinfo["module"]]
+        )
+        out.append("|".join(cols))
+    path = ROOT / "Database" / "tags.tsv"
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    print(f"  wrote {path.relative_to(ROOT)} ({len(aliases['tags'])} tag keys)")
+
+
+def write_strip_txt(aliases):
+    strip_list = build_strip_list(aliases)
+    path = ROOT / "Database" / "strip.txt"
+    path.write_text("\n".join(strip_list) + "\n", encoding="utf-8")
+    print(f"  wrote {path.relative_to(ROOT)} ({len(strip_list)} strippable tags)")
+
+
 # ------------------------------------------------- QUEST_DATABASE.md
 
 def write_quest_database(db, aliases):
-    desc = aliases["styles"]["descriptive"]
-    comp = aliases["styles"]["compact"]
+    v_comp = default_variant_for_style(aliases, "compact")
+    v_desc = default_variant_for_style(aliases, "descriptive")
+    v_full = default_variant_for_style(aliases, "full")
+
     counts = {}
     for q in db["quests"]:
         counts[q["confidence"]] = counts.get(q["confidence"], 0) + 1
@@ -109,14 +181,15 @@ def write_quest_database(db, aliases):
     L = [
         "# Quest Database",
         "",
-        f"Generated from `Database/quests.json` by `build/package.py`. Target runtime: {db['targetRuntime']}.",
+        f"Generated from `Database/quests.json` and `Database/aliases.json` by `package.py`. "
+        f"Target runtime: {db['targetRuntime']}.",
         "",
         "## Confidence states",
         "",
         "| State | Meaning | Tagged by default |",
         "| --- | --- | --- |",
         "| `verified` | Confirmed against local game records by `AuditQuests.pas`. | yes |",
-        "| `likely` | Strong public evidence, not yet confirmed against records. | yes |",
+        "| `likely` | Strong public evidence, not yet confirmed against records. | no |",
         "| `unverified` | Listed for completeness only. | no |",
         "| `excluded` | Reviewed and deliberately left untagged. | never |",
         "",
@@ -130,10 +203,7 @@ def write_quest_database(db, aliases):
 
     L += [
         "",
-        "> **Nothing in this file ships as `verified` out of the box.** Verification requires",
-        "> reading the QUST records in your own install. Run `AuditQuests.pas` first; it",
-        "> resolves the empty FormID and EditorID columns below and promotes entries whose",
-        "> records actually carry radiant signals.",
+        "Tags below are shown with each style's default separator (`-` in Compact, space in Descriptive and Full).",
         "",
     ]
 
@@ -148,21 +218,28 @@ def write_quest_database(db, aliases):
             if len(factions) > 1:
                 L += [f"## {fac}", ""]
             L += [
-                "| Quest | FormID | EditorID | Category | Repeatable | Tag | Confidence |",
-                "| --- | --- | --- | --- | --- | --- | --- |",
+                "| Quest | FormID | EditorID | Module | Category | Repeatable | Compact | Descriptive | Full | Confidence |",
+                "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
             ]
             for r in sorted(frows, key=lambda x: (x["confidence"] != "verified",
                                                   x["confidence"], x["originalName"])):
-                tag_d = desc.get(r["tag"], "-") if r["tag"] else "-"
-                tag_c = comp.get(r["tag"], "-") if r["tag"] else "-"
-                tag_cell = "-" if tag_d == "-" else f"`{tag_d}` / `{tag_c}`"
+                tkey = r["tag"]
+                if tkey and tkey in aliases["tags"]:
+                    tc = f"`{render_tag(aliases, tkey, v_comp)}`"
+                    td = f"`{render_tag(aliases, tkey, v_desc)}`"
+                    tf = f"`{render_tag(aliases, tkey, v_full)}`"
+                else:
+                    tc = td = tf = "-"
                 L.append(
                     f"| {r['originalName']} "
                     f"| {r['formID'] or '_pending audit_'} "
                     f"| {r['editorID'] or '_pending audit_'} "
+                    f"| {r['module'] or '-'} "
                     f"| {r['category']} "
                     f"| {'yes' if r['repeatable'] else 'no'} "
-                    f"| {tag_cell} "
+                    f"| {tc} "
+                    f"| {td} "
+                    f"| {tf} "
                     f"| {r['confidence']} |"
                 )
             L.append("")
@@ -183,20 +260,10 @@ def write_quest_database(db, aliases):
         "",
         "# Rule-discovered quests",
         "",
-        "The Minutemen settlement families are not enumerated by name here. Their display",
-        "names contain text-replacement tokens such as `<Alias=Workshop>`, so the name a",
-        "player sees is generated per settlement and is not a stable match key. They are",
-        "discovered by EditorID family instead - see `Database/radiant_rules.json`,",
-        "`radiantEditorIDPatterns`. `AuditQuests.pas` writes them into",
-        "`output/quests.candidate.tsv` with real FormIDs from your install.",
-        "",
-        "# Known-empty categories",
-        "",
-        "| DLC | Radiant quests | Note |",
-        "| --- | --- | --- |",
-        "| Vault-Tec Workshop | 0 expected | The vault experiments are workshop mechanics, not repeatable QUST records. |",
-        "| Contraptions Workshop | 0 expected | No quest content. |",
-        "| Wasteland Workshop | 0 expected | No quest content. |",
+        "Minutemen settlement quest display names often contain text-replacement tokens such as",
+        "`<Alias=ActualLocation>` or `<Alias=Dungeon>`. In addition to the audited records above,",
+        "`Database/radiant_rules.json` defines EditorID family patterns used by `AuditQuests.pas`",
+        "to discover and verify procedural quests in `output/quests.candidate.tsv`.",
         "",
     ]
     path = ROOT / "Documentation" / "QUEST_DATABASE.md"
@@ -206,123 +273,194 @@ def write_quest_database(db, aliases):
 
 # ------------------------------------------------------------- FOMOD
 
-def _files_block(module, style_key, indent):
-    plugin = MODULES[module][0]
-    folder = f"{STYLES[style_key]}/{module}"
-    pad = " " * indent
-    return (f'{pad}<files>\n'
-            f'{pad}  <folder source="{folder}" destination="" priority="0" />\n'
-            f'{pad}</files>\n')
+def _group_tags(aliases, group_key):
+    mods = set(aliases["groups"][group_key]["modules"])
+    return [k for k, v in aliases["tags"].items() if v["module"] in mods]
 
 
-def write_module_config():
+def _group_style_has_separator(aliases, group_key, style):
+    return any(
+        "|" in aliases["tags"][tkey][style]
+        for tkey in _group_tags(aliases, group_key)
+    )
+
+
+def _group_sample_tags(aliases, group_key, variant_key, limit=2):
+    samples = []
+    seen = set()
+    for tkey in _group_tags(aliases, group_key):
+        rendered = render_tag(aliases, tkey, variant_key)
+        if rendered not in seen:
+            seen.add(rendered)
+            samples.append(rendered)
+        if len(samples) >= limit:
+            break
+    return " ".join(samples)
+
+
+def _preset_style_for_group(aliases, preset_key, group_key):
+    preset = aliases["presets"][preset_key]
+    return preset["overrides"].get(group_key, preset["default"])
+
+
+# Example quests shown under each Custom option: (tag key, quest name), 2-3 per group.
+CUSTOM_EXAMPLES = {
+    "Main": [("main", "Out of Time"), ("main", "The Molecular Level")],
+    "FactionMain": [("bos", "Fire Support"), ("inst", "Synth Retention"), ("rr", "Underground Undercover")],
+    "FactionSide": [("bos_side", "The Lost Patrol"), ("inst_side", "Plugging a Leak"), ("rr_side", "Butcher's Bill")],
+    "FactionRadiant": [("bos_radiant", "Cleansing the Commonwealth"), ("inst_radiant", "Pest Control"), ("mm_radiant", "Raider Troubles at Oberland Station")],
+    "Defend": [("defend", "Defend Sanctuary Hills"), ("defend", "Defend the artillery at The Castle")],
+    "Other": [("side", "Cambridge Polymer Labs"), ("radiant", "Diamond City's Most Wanted")],
+    "Companion": [("companion", "Benign Intervention"), ("companion", "Emergent Behavior")],
+    "DLC": [("farharbor_main", "Where You Belong"), ("farharbor_side", "Blood Tide"), ("nukaworld_side", "Open Season")],
+    "CreationClub": [("nextgen", "Echoes of the Past"), ("nextgen", "When Pigs Fly")],
+}
+
+
+def _custom_example_lines(aliases, group_key, variant_key):
+    lines = []
+    for tkey, qname in CUSTOM_EXAMPLES[group_key]:
+        if variant_key == "off":
+            lines.append(qname)
+        else:
+            lines.append(f"{render_tag(aliases, tkey, variant_key)} {qname}")
+    return "&#10;".join(escape(line) for line in lines)
+
+
+def _preset_example_lines(aliases, preset_key):
+    examples = [
+        ("main", "Main", "Out of Time"),
+        ("bos", "FactionMain", "Fire Support"),
+        ("bos_radiant", "FactionRadiant", "Cleansing the Commonwealth"),
+        ("defend", "Defend", "Defend Sanctuary Hills"),
+    ]
+    lines = []
+    for tkey, gkey, qname in examples:
+        style = _preset_style_for_group(aliases, preset_key, gkey)
+        vkey = default_variant_for_style(aliases, style)
+        lines.append(f"{render_tag(aliases, tkey, vkey)} {qname}")
+    return "&#10;".join(escape(line) for line in lines)
+
+
+def write_module_config(aliases):
+    warn_len = aliases["lengthWarning"]
+    dlc_plugins = set(aliases["dlcPlugins"])
+
+    # Map each module to its owning group
+    module_to_group = {}
+    for gkey, ginfo in aliases["groups"].items():
+        for mod in ginfo["modules"]:
+            module_to_group[mod] = gkey
+
     x = []
     a = x.append
     a('<?xml version="1.0" encoding="utf-8"?>')
     a('<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"')
     a('        xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">')
-    a('  <moduleName>Radiant Quest Marker</moduleName>')
-    a('  <moduleImage path="fomod/images/header.png" showImage="true" showFade="true" height="-1" />')
+    a(f'  <moduleName>{escape(NAME)}</moduleName>')
     a('  <requiredInstallFiles>')
-    a('    <folder source="Documentation" destination="Docs/RadiantQuestMarker" priority="0" />')
+    a('    <folder source="Documentation" destination="Docs/QuestTagger" priority="0" />')
     a('  </requiredInstallFiles>')
     a('  <installSteps order="Explicit">')
 
-    # ---- step 1: content
-    a('    <installStep name="Quest Content">')
+    # ---- Step 1: Preset
+    a('    <installStep name="Preset">')
     a('      <optionalFileGroups order="Explicit">')
-    a('        <group name="Which quests should be tagged?" type="SelectExactlyOne">')
+    a('        <group name="Choose your tag style" type="SelectExactlyOne">')
     a('          <plugins order="Explicit">')
 
-    all_flags = "".join(
-        f'                <flag name="{MODULES[m][2]}">On</flag>\n' for m in MODULES
-    )
-    a('            <plugin name="Vanilla + DLC (recommended)">')
-    a('              <description>Tags base game and every official DLC module whose master is present. '
-      'Modules whose masters are missing are skipped automatically.</description>')
-    a('              <conditionFlags>')
-    a(all_flags.rstrip("\n"))
-    a('              </conditionFlags>')
-    a('              <typeDescriptor><type name="Recommended" /></typeDescriptor>')
-    a('            </plugin>')
+    preset_meta = [
+        (
+            "mixed",
+            "Mixed (Recommended)",
+            "Short tags spelled out, long faction side and radiant tags kept compact.",
+            "Recommended",
+        ),
+        (
+            "compact",
+            "Compact only",
+            "Shortest prefixes across all quest categories. Saves the most width in the Pip-Boy.",
+            "Optional",
+        ),
+        (
+            "descriptive",
+            "Descriptive only",
+            "Readable words with abbreviated faction names across all quest categories.",
+            "Optional",
+        ),
+        (
+            "full",
+            "Full only",
+            "Spells out every faction and quest type in full.",
+            "Optional",
+        ),
+    ]
 
-    a('            <plugin name="Vanilla only">')
-    a('              <description>Base game quests only. No DLC or Creation Club records are installed.</description>')
+    for pkey, title, blurb, dtype in preset_meta:
+        # Kept short so it fits the installer's description panel without scrolling.
+        parts = []
+        if pkey == "full":
+            parts.append(f"Tags over {warn_len} characters may be cut off in the Pip-Boy.")
+        parts.append(_preset_example_lines(aliases, pkey))
+        desc = "&#10;&#10;".join(parts)
+
+        a(f'            <plugin name="{escape(title)}">')
+        a(f'              <description>{desc}</description>')
+        a('              <conditionFlags>')
+        if pkey == "full":
+            for gkey in aliases["groups"]:
+                a(f'                <flag name="var_{gkey}">full</flag>')
+        else:
+            a('                <flag name="use_sep">On</flag>')
+            for gkey in aliases["groups"]:
+                style = _preset_style_for_group(aliases, pkey, gkey)
+                a(f'                <flag name="style_{gkey}">{style}</flag>')
+        a('              </conditionFlags>')
+        a(f'              <typeDescriptor><type name="{dtype}" /></typeDescriptor>')
+        a('            </plugin>')
+
+    # Custom option
+    a('            <plugin name="Custom">')
+    a('              <description>Choose Off or a specific tag style for each quest group on the next step.</description>')
     a('              <conditionFlags>')
-    a('                <flag name="mod_vanilla">On</flag>')
-    a('                <flag name="mod_settlement">On</flag>')
-    a('                <flag name="mod_timed">On</flag>')
+    a('                <flag name="is_custom">On</flag>')
     a('              </conditionFlags>')
     a('              <typeDescriptor><type name="Optional" /></typeDescriptor>')
     a('            </plugin>')
 
-    a('            <plugin name="Pick DLC manually">')
-    a('              <description>Choose individual DLC modules on the next page.</description>')
-    a('              <conditionFlags>')
-    a('                <flag name="mod_vanilla">On</flag>')
-    a('                <flag name="mod_settlement">On</flag>')
-    a('                <flag name="mod_timed">On</flag>')
-    a('                <flag name="pick_dlc">On</flag>')
-    a('              </conditionFlags>')
-    a('              <typeDescriptor><type name="Optional" /></typeDescriptor>')
-    a('            </plugin>')
     a('          </plugins>')
     a('        </group>')
     a('      </optionalFileGroups>')
     a('    </installStep>')
 
-    # ---- step 2: pick DLC (visible only when pick_dlc)
-    a('    <installStep name="DLC Modules">')
+    # ---- Step 2: Separator (only for Mixed, Compact, Descriptive)
+    ex_comp_h = render_tag(aliases, "bos_radiant", "compact-hyphen")
+    ex_comp_s = render_tag(aliases, "bos_radiant", "compact-space")
+    ex_desc_s = render_tag(aliases, "bos", "descriptive-space")
+    ex_desc_h = render_tag(aliases, "bos", "descriptive-hyphen")
+    ex_dlc_desc = render_tag(aliases, "farharbor_side", "descriptive-hyphen")
+
+    a('    <installStep name="Separator">')
     a('      <visible>')
-    a('        <flagDependency flag="pick_dlc" value="On" />')
+    a('        <flagDependency flag="use_sep" value="On" />')
     a('      </visible>')
     a('      <optionalFileGroups order="Explicit">')
-    a('        <group name="Official DLC" type="SelectAny">')
+    a('        <group name="Choose separator between faction and quest type" type="SelectExactlyOne">')
     a('          <plugins order="Explicit">')
-    for m in ("Automatron", "FarHarbor", "NukaWorld", "VaultTec", "OtherDLC"):
-        plugin, master, flag, label = MODULES[m]
-        a(f'            <plugin name="{escape(label)}">')
-        a(f'              <description>Tag repeatable {escape(label)} quests. '
-          f'Greyed out if {master} is not installed.</description>')
-        a('              <conditionFlags>')
-        a(f'                <flag name="{flag}">On</flag>')
-        a('              </conditionFlags>')
-        a('              <typeDescriptor>')
-        a('                <dependencyType>')
-        a('                  <defaultType name="Optional" />')
-        a('                  <patterns>')
-        a('                    <pattern>')
-        a('                      <dependencies operator="And">')
-        a(f'                        <fileDependency file="{master}" state="Missing" />')
-        a('                      </dependencies>')
-        a('                      <type name="NotUsable" />')
-        a('                    </pattern>')
-        a('                  </patterns>')
-        a('                </dependencyType>')
-        a('              </typeDescriptor>')
-        a('            </plugin>')
-    a('          </plugins>')
-    a('        </group>')
-    a('      </optionalFileGroups>')
-    a('    </installStep>')
-
-    # ---- step 3: tag style
-    a('    <installStep name="Quest Tag Style">')
-    a('      <optionalFileGroups order="Explicit">')
-    a('        <group name="How should tags look?" type="SelectExactlyOne">')
-    a('          <plugins order="Explicit">')
-    a('            <plugin name="Descriptive (recommended)">')
-    a('              <description>[Brotherhood - Radiant] Cleansing the Commonwealth&#10;'
-      '[Far Harbor - Radiant] Blood Tide&#10;[Minutemen - Settlement Defense] Defend Abernathy Farm'
-      '&#10;&#10;Readable at a glance. Longer entries in the Pip-Boy list.</description>')
-    a('              <conditionFlags><flag name="style">desc</flag></conditionFlags>')
+    a('            <plugin name="Default (Recommended)">')
+    a(f'              <description>Hyphen in Compact tags ({escape(ex_comp_h)}) and space in Descriptive tags ({escape(ex_desc_s)}).</description>')
+    a('              <conditionFlags><flag name="sep">default</flag></conditionFlags>')
     a('              <typeDescriptor><type name="Recommended" /></typeDescriptor>')
     a('            </plugin>')
-    a('            <plugin name="Compact symbols">')
-    a('              <description>[R-BOS] Cleansing the Commonwealth&#10;[R-FH] Blood Tide&#10;'
-      '[MM-DEF] Defend Abernathy Farm&#10;&#10;Short prefixes, plain ASCII. No font replacer or '
-      'UI framework needed. Legend is in the README.</description>')
-    a('              <conditionFlags><flag name="style">sym</flag></conditionFlags>')
+    a('            <plugin name="Hyphen everywhere">')
+    a(f'              <description>Uses a hyphen in both Compact and Descriptive tags ({escape(ex_comp_h)}, {escape(ex_desc_h)}). '
+      f'DLC names keep spaces in Descriptive tags (for example {escape(ex_dlc_desc)}).</description>')
+    a('              <conditionFlags><flag name="sep">hyphen</flag></conditionFlags>')
+    a('              <typeDescriptor><type name="Optional" /></typeDescriptor>')
+    a('            </plugin>')
+    a('            <plugin name="Space everywhere">')
+    a(f'              <description>Uses a space in both Compact and Descriptive tags ({escape(ex_comp_s)}, {escape(ex_desc_s)}).</description>')
+    a('              <conditionFlags><flag name="sep">space</flag></conditionFlags>')
     a('              <typeDescriptor><type name="Optional" /></typeDescriptor>')
     a('            </plugin>')
     a('          </plugins>')
@@ -330,74 +468,151 @@ def write_module_config():
     a('      </optionalFileGroups>')
     a('    </installStep>')
 
-    # ---- step 4: special categories
-    a('    <installStep name="Special Categories">')
+    # ---- Step 3: Custom per-group selection (only for Custom)
+    a('    <installStep name="Custom Categories">')
+    a('      <visible>')
+    a('        <flagDependency flag="is_custom" value="On" />')
+    a('      </visible>')
     a('      <optionalFileGroups order="Explicit">')
-    a('        <group name="Extra categories" type="SelectAny">')
-    a('          <plugins order="Explicit">')
-    a('            <plugin name="Timed radiant quests">')
-    a('              <description>Separately tag radiant quests that fail after a time limit, so you '
-      'can tell an expiring quest from an open-ended one.</description>')
-    a('              <conditionFlags><flag name="opt_timed">On</flag></conditionFlags>')
-    a('              <typeDescriptor><type name="Recommended" /></typeDescriptor>')
-    a('            </plugin>')
-    a('            <plugin name="Settlement quests">')
-    a('              <description>Tag settlement establishment and settlement defence quests. Only '
-      'quests whose records show genuine radiant behaviour are included.</description>')
-    a('              <conditionFlags><flag name="opt_settlement">On</flag></conditionFlags>')
-    a('              <typeDescriptor><type name="Recommended" /></typeDescriptor>')
-    a('            </plugin>')
-    a('            <plugin name="Next-Gen / Creation Club labels">')
-    a('              <description>Label quests that arrived with the Next-Gen update as [Next-Gen]. '
-      'This is a source label, completely independent of the radiant classification.</description>')
-    a('              <conditionFlags><flag name="opt_nextgen">On</flag></conditionFlags>')
-    a('              <typeDescriptor><type name="Optional" /></typeDescriptor>')
-    a('            </plugin>')
-    a('          </plugins>')
-    a('        </group>')
+
+    v_comp_def = default_variant_for_style(aliases, "compact")
+    v_desc_def = default_variant_for_style(aliases, "descriptive")
+
+    for gkey, ginfo in aliases["groups"].items():
+        comp_has_sep = _group_style_has_separator(aliases, gkey, "compact")
+        desc_has_sep = _group_style_has_separator(aliases, gkey, "descriptive")
+        rec_style = _preset_style_for_group(aliases, "mixed", gkey)
+        rec_variant = default_variant_for_style(aliases, rec_style)
+
+        a(f'        <group name="{escape(ginfo["label"])}" type="SelectExactlyOne">')
+        a('          <plugins order="Explicit">')
+
+        choices = [("off", "Off", "Do not tag quests in this group.")]
+        if comp_has_sep:
+            choices.append(("compact-hyphen", f"Compact - hyphen ({_group_sample_tags(aliases, gkey, 'compact-hyphen')})", None))
+            choices.append(("compact-space", f"Compact - space ({_group_sample_tags(aliases, gkey, 'compact-space')})", None))
+        else:
+            choices.append((v_comp_def, f"Compact ({_group_sample_tags(aliases, gkey, v_comp_def)})", None))
+
+        if desc_has_sep:
+            choices.append(("descriptive-space", f"Descriptive - space ({_group_sample_tags(aliases, gkey, 'descriptive-space')})", None))
+            choices.append(("descriptive-hyphen", f"Descriptive - hyphen ({_group_sample_tags(aliases, gkey, 'descriptive-hyphen')})", None))
+        else:
+            choices.append((v_desc_def, f"Descriptive ({_group_sample_tags(aliases, gkey, v_desc_def)})", None))
+
+        choices.append(("full", f"Full ({_group_sample_tags(aliases, gkey, 'full')})", None))
+
+        for val, label, custom_desc in choices:
+            examples = _custom_example_lines(aliases, gkey, val)
+            if custom_desc is not None:
+                desc_text = f"{escape(custom_desc)}&#10;&#10;Examples:&#10;{examples}"
+            else:
+                max_len = max(len(render_tag(aliases, tk, val)) for tk in _group_tags(aliases, gkey))
+                desc_text = f"Examples:&#10;{examples}"
+                if max_len > warn_len:
+                    desc_text += (
+                        f"&#10;&#10;Warning: Contains tags over {warn_len} characters; "
+                        f"the Pip-Boy may cut off long quest names."
+                    )
+
+            dtype = "Recommended" if val == rec_variant else "Optional"
+            a(f'            <plugin name="{escape(label)}">')
+            a(f'              <description>{desc_text}</description>')
+            a(f'              <conditionFlags><flag name="var_{gkey}">{val}</flag></conditionFlags>')
+            a(f'              <typeDescriptor><type name="{dtype}" /></typeDescriptor>')
+            a('            </plugin>')
+
+        a('          </plugins>')
+        a('        </group>')
+
     a('      </optionalFileGroups>')
     a('    </installStep>')
     a('  </installSteps>')
 
-    # ---- conditional installs: style x module, gated on master presence
+    # ---- Conditional installs: 5 variants x 12 modules = 60 patterns
     a('  <conditionalFileInstalls>')
     a('    <patterns>')
-    extra_flag = {"Timed": "opt_timed", "Settlement": "opt_settlement", "NextGen": "opt_nextgen"}
-    for style_key in STYLES:
-        for module, (plugin, master, flag, label) in MODULES.items():
+    pattern_count = 0
+    for vkey in VARIANT_ORDER:
+        vinfo = aliases["variants"][vkey]
+        vstyle = vinfo["style"]
+        vsep = vinfo["separator"]
+        vfolder = vinfo["folder"]
+
+        sep_matches = []
+        if vstyle in ("compact", "descriptive"):
+            if aliases["defaultSeparator"][vstyle] == vsep:
+                sep_matches.append("default")
+            sep_matches.append("hyphen" if vsep == "-" else "space")
+
+        for mod, minfo in aliases["modules"].items():
+            gkey = module_to_group[mod]
+            has_var_option = (
+                vkey in (v_comp_def, v_desc_def, "full")
+                or _group_style_has_separator(aliases, gkey, vstyle)
+            )
+            dlc_masters = [m for m in minfo["masters"] if m in dlc_plugins]
+            folder = f"Plugins/{vfolder}/{mod}"
+
             a('      <pattern>')
             a('        <dependencies operator="And">')
-            a(f'          <flagDependency flag="style" value="{style_key}" />')
-            a(f'          <flagDependency flag="{flag}" value="On" />')
-            if module in extra_flag:
-                a(f'          <flagDependency flag="{extra_flag[module]}" value="On" />')
-            if master:
-                a(f'          <fileDependency file="{master}" state="Active" />')
+            for mst in dlc_masters:
+                a(f'          <fileDependency file="{mst}" state="Active" />')
+
+            if sep_matches and has_var_option:
+                a('          <dependencies operator="Or">')
+                a(f'            <flagDependency flag="var_{gkey}" value="{vkey}" />')
+                a('            <dependencies operator="And">')
+                a(f'              <flagDependency flag="style_{gkey}" value="{vstyle}" />')
+                if len(sep_matches) == 1:
+                    a(f'              <flagDependency flag="sep" value="{sep_matches[0]}" />')
+                else:
+                    a('              <dependencies operator="Or">')
+                    for sm in sep_matches:
+                        a(f'                <flagDependency flag="sep" value="{sm}" />')
+                    a('              </dependencies>')
+                a('            </dependencies>')
+                a('          </dependencies>')
+            elif sep_matches:
+                a(f'          <flagDependency flag="style_{gkey}" value="{vstyle}" />')
+                if len(sep_matches) == 1:
+                    a(f'          <flagDependency flag="sep" value="{sep_matches[0]}" />')
+                else:
+                    a('          <dependencies operator="Or">')
+                    for sm in sep_matches:
+                        a(f'            <flagDependency flag="sep" value="{sm}" />')
+                    a('          </dependencies>')
+            else:
+                a(f'          <flagDependency flag="var_{gkey}" value="{vkey}" />')
+
             a('        </dependencies>')
-            a(_files_block(module, style_key, 8).rstrip("\n"))
+            a('        <files>')
+            a(f'          <folder source="{folder}" destination="" priority="0" />')
+            a('        </files>')
             a('      </pattern>')
+            pattern_count += 1
+
     a('    </patterns>')
     a('  </conditionalFileInstalls>')
     a('</config>')
 
     path = ROOT / "fomod" / "ModuleConfig.xml"
     path.write_text("\n".join(x) + "\n", encoding="utf-8")
-    n = len(STYLES) * len(MODULES)
-    print(f"  wrote {path.relative_to(ROOT)} ({n} conditional install patterns)")
+    print(f"  wrote {path.relative_to(ROOT)} ({pattern_count} conditional install patterns)")
 
 
 def write_info_xml():
     xml = f"""<?xml version="1.0" encoding="utf-8"?>
 <fomod>
-  <Name>Radiant Quest Marker</Name>
-  <Author>Radiant Quest Marker project</Author>
+  <Name>{escape(NAME)}</Name>
+  <Author>{escape(AUTHOR)}</Author>
   <Version MachineVersion="{VERSION}">{VERSION}</Version>
   <Description>
-    Tags radiant, repeatable, timed and settlement quests in the Pip-Boy log so they
-    are distinguishable from one-time story and side content. Display names only.
-    No quest is removed, disabled or altered in behaviour.
+    Prefixes Fallout 4 quest names in the Pip-Boy log with clear category and faction
+    tags (Mixed, Compact, Descriptive, Full, or Custom per group). Pure QUST display-name
+    overrides, ESL-flagged, with no scripts or gameplay edits.
   </Description>
-  <Website></Website>
+  <Website>{escape(WEBSITE)}</Website>
   <Groups>
     <element>Gameplay Effects and Changes</element>
     <element>User Interface</element>
@@ -411,70 +626,113 @@ def write_info_xml():
 
 # ------------------------------------------------------------ packaging
 
-def make_plugin_tree():
-    """Create the folder layout the FOMOD expects, so a build is installable
-    the moment the .esp files are dropped in."""
-    made = 0
-    for style in STYLES.values():
-        for module in MODULES:
-            d = ROOT / "Plugins" / style / module
+def make_plugin_tree(aliases):
+    """Create the 60-folder Plugins/<Variant>/<Module>/ layout expected by FOMOD."""
+    for vkey in VARIANT_ORDER:
+        vfolder = aliases["variants"][vkey]["folder"]
+        for mod in aliases["modules"]:
+            d = ROOT / "Plugins" / vfolder / mod
             d.mkdir(parents=True, exist_ok=True)
-            keep = d / ".gitkeep"
-            if not keep.exists():
-                keep.write_text(
-                    f"Drop {MODULES[module][0]} here after running "
-                    f"GenerateQuestMarkers.pas with TAG_STYLE = "
-                    f"'{'descriptive' if style == 'Descriptive' else 'compact'}'.\n",
-                    encoding="utf-8")
-                made += 1
-    print(f"  prepared Plugins/ tree ({made} placeholders)")
+    total_dirs = len(VARIANT_ORDER) * len(aliases["modules"])
+    print(f"  prepared Plugins/ tree ({total_dirs} folders)")
 
 
-def package(db):
+def package(aliases, allow_missing=False):
+    total_expected = len(VARIANT_ORDER) * len(aliases["modules"])
+    missing = []
+    for vkey in VARIANT_ORDER:
+        vfolder = aliases["variants"][vkey]["folder"]
+        for mod, minfo in aliases["modules"].items():
+            esp_name = minfo["plugin"]
+            src_esp = ROOT / "Plugins" / vfolder / mod / esp_name
+            if not src_esp.is_file():
+                missing.append((f"Plugins/{vfolder}/{mod}/{esp_name}", vkey))
+
+    if missing and not allow_missing:
+        print(f"  ERROR: {len(missing)}/{total_expected} plugin files missing:")
+        for rel_esp, vkey in missing:
+            print(f"    {rel_esp}  (build with VARIANT = '{vkey}')")
+        print("  Aborting archive build. Build all 60 plugins in FO4Edit first, or pass --allow-missing for a test zip.")
+        sys.exit(1)
+
+    if missing:
+        print(
+            f"  WARNING: NOT FOR RELEASE - building test archive with "
+            f"{len(missing)}/{total_expected} plugin files missing!"
+        )
+    else:
+        print(f"  all {total_expected}/{total_expected} plugin files present")
+
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
     staging = dist / "staging"
     if staging.exists():
         shutil.rmtree(staging)
-    staging.mkdir()
 
-    for d in ("fomod", "Documentation", "Database", "Scripts"):
-        shutil.copytree(ROOT / d, staging / d)
-    if (ROOT / "Plugins").exists():
-        for style in STYLES.values():
-            src = ROOT / "Plugins" / style
-            if src.exists():
-                shutil.copytree(src, staging / style)
+    archive_name = (
+        f"QuestTagger-{VERSION}-TEST.zip"
+        if allow_missing
+        else f"QuestTagger-{VERSION}.zip"
+    )
+    archive = dist / archive_name
 
-    missing = [p for p in staging.rglob("*") if False]  # placeholder for future checks
-    archive = dist / f"RadiantQuestMarker-{VERSION}"
-    with zipfile.ZipFile(f"{archive}.zip", "w", zipfile.ZIP_DEFLATED) as z:
-        for p in staging.rglob("*"):
-            if p.is_file():
-                z.write(p, p.relative_to(staging))
-    shutil.rmtree(staging)
-    print(f"  wrote {(Path('dist') / (archive.name + '.zip'))}")
+    try:
+        staging.mkdir()
+        for d in ("fomod", "Documentation", "Database", "Scripts"):
+            shutil.copytree(ROOT / d, staging / d)
+
+        for vkey in VARIANT_ORDER:
+            vfolder = aliases["variants"][vkey]["folder"]
+            for mod, minfo in aliases["modules"].items():
+                src_dir = ROOT / "Plugins" / vfolder / mod
+                dst_dir = staging / "Plugins" / vfolder / mod
+                dst_dir.mkdir(parents=True, exist_ok=True)
+                esp_name = minfo["plugin"]
+                src_esp = src_dir / esp_name
+                if src_esp.is_file():
+                    shutil.copy2(src_esp, dst_dir / esp_name)
+
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+            for p in sorted(staging.rglob("*")):
+                rel = p.relative_to(staging).as_posix()
+                if p.is_dir():
+                    if not any(p.iterdir()):
+                        z.writestr(rel + "/", "")
+                elif p.name != ".gitkeep":
+                    z.write(p, rel)
+    finally:
+        if staging.exists():
+            shutil.rmtree(staging)
+
+    print(f"  wrote {archive.relative_to(ROOT)}")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-zip", action="store_true")
+    ap.add_argument(
+        "--allow-missing",
+        action="store_true",
+        help="Build a NOT FOR RELEASE test zip even when .esp files are missing",
+    )
     args = ap.parse_args()
 
-    print("Radiant Quest Marker build")
+    print(f"{NAME} v{VERSION} build")
     db = load_db()
     aliases = load_aliases()
 
-    esp_count = sum(1 for q in db["quests"] if q["confidence"] in ("verified", "likely") and q["tag"])
-    print(f"  database: {len(db['quests'])} entries, {esp_count} taggable by default")
+    esp_count = sum(1 for q in db["quests"] if q["confidence"] == "verified" and q["tag"])
+    print(f"  database: {len(db['quests'])} entries, {esp_count} verified taggable by default")
 
-    write_tsv(db)
+    write_quests_tsv(db)
+    write_tags_tsv(aliases)
+    write_strip_txt(aliases)
     write_quest_database(db, aliases)
-    # write_module_config()  # preserved custom 2-step FOMOD installer
+    write_module_config(aliases)
     write_info_xml()
-    make_plugin_tree()
+    make_plugin_tree(aliases)
     if not args.no_zip:
-        package(db)
+        package(aliases, allow_missing=args.allow_missing)
     print("Done.")
 
 

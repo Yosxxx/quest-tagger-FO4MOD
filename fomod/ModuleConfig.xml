@@ -1,28 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="http://qconsulting.ca/fo3/ModConfig5.0.xsd">
-  <moduleName>Radiant Quest Marker</moduleName>
+  <moduleName>Quest Tagger</moduleName>
   <requiredInstallFiles>
-    <folder source="Documentation" destination="Docs/RadiantQuestMarker" priority="0" />
+    <folder source="Documentation" destination="Docs/QuestTagger" priority="0" />
   </requiredInstallFiles>
   <installSteps order="Explicit">
-    <installStep name="Step 1: Quest Tag Style">
+    <installStep name="Preset">
       <optionalFileGroups order="Explicit">
-        <group name="Choose Tag Style" type="SelectExactlyOne">
+        <group name="Choose your tag style" type="SelectExactlyOne">
           <plugins order="Explicit">
-            <plugin name="Descriptive (Recommended)">
-              <description>Readable full tags:&#10;• [Main] Main Story Quests&#10;• [BoS - Main] / [Institute - Main] / [Railroad - Main] / [Minutemen - Main] Faction Endgame Quests&#10;• [Side Quest] Side Quests&#10;• [Radiant] Repeatable Faction Quests&#10;• [Defend] Settlement Attacks &amp; Defenses&#10;• [Timed] Timed Kidnappings &amp; Rescues&#10;• [DLC] Expansion Main Quests&#10;• [Creation Club] Creation Club Quests</description>
-              <image path="fomod/images/Descriptive.png" />
+            <plugin name="Mixed (Recommended)">
+              <description>[Main] Out of Time&#10;[BoS Main] Fire Support&#10;[BoS-R] Cleansing the Commonwealth&#10;[Defend] Defend Sanctuary Hills</description>
               <conditionFlags>
-                <flag name="style">desc</flag>
+                <flag name="use_sep">On</flag>
+                <flag name="style_Main">descriptive</flag>
+                <flag name="style_FactionMain">descriptive</flag>
+                <flag name="style_FactionSide">compact</flag>
+                <flag name="style_FactionRadiant">compact</flag>
+                <flag name="style_Defend">descriptive</flag>
+                <flag name="style_Other">descriptive</flag>
+                <flag name="style_Companion">descriptive</flag>
+                <flag name="style_DLC">descriptive</flag>
+                <flag name="style_CreationClub">descriptive</flag>
               </conditionFlags>
               <typeDescriptor><type name="Recommended" /></typeDescriptor>
             </plugin>
-            <plugin name="Compact">
-              <description>Short prefixes:&#10;• [M] Main Story&#10;• [BoS] / [Inst] / [RR] / [MM] Faction Endgame&#10;• [S] Side Quests&#10;• [R] Radiant&#10;• [D] Settlement Defend&#10;• [T] Timed Kidnapping&#10;• [DLC] Expansion Main Quests&#10;• [CC] Creation Club Quests</description>
-              <image path="fomod/images/Compact.png" />
+            <plugin name="Compact only">
+              <description>[M] Out of Time&#10;[BoS-M] Fire Support&#10;[BoS-R] Cleansing the Commonwealth&#10;[DEF] Defend Sanctuary Hills</description>
               <conditionFlags>
-                <flag name="style">sym</flag>
+                <flag name="use_sep">On</flag>
+                <flag name="style_Main">compact</flag>
+                <flag name="style_FactionMain">compact</flag>
+                <flag name="style_FactionSide">compact</flag>
+                <flag name="style_FactionRadiant">compact</flag>
+                <flag name="style_Defend">compact</flag>
+                <flag name="style_Other">compact</flag>
+                <flag name="style_Companion">compact</flag>
+                <flag name="style_DLC">compact</flag>
+                <flag name="style_CreationClub">compact</flag>
+              </conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive only">
+              <description>[Main] Out of Time&#10;[BoS Main] Fire Support&#10;[BoS Radiant] Cleansing the Commonwealth&#10;[Defend] Defend Sanctuary Hills</description>
+              <conditionFlags>
+                <flag name="use_sep">On</flag>
+                <flag name="style_Main">descriptive</flag>
+                <flag name="style_FactionMain">descriptive</flag>
+                <flag name="style_FactionSide">descriptive</flag>
+                <flag name="style_FactionRadiant">descriptive</flag>
+                <flag name="style_Defend">descriptive</flag>
+                <flag name="style_Other">descriptive</flag>
+                <flag name="style_Companion">descriptive</flag>
+                <flag name="style_DLC">descriptive</flag>
+                <flag name="style_CreationClub">descriptive</flag>
+              </conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Full only">
+              <description>Tags over 20 characters may be cut off in the Pip-Boy.&#10;&#10;[Main] Out of Time&#10;[Brotherhood of Steel Main] Fire Support&#10;[Brotherhood of Steel Radiant] Cleansing the Commonwealth&#10;[Defend] Defend Sanctuary Hills</description>
+              <conditionFlags>
+                <flag name="var_Main">full</flag>
+                <flag name="var_FactionMain">full</flag>
+                <flag name="var_FactionSide">full</flag>
+                <flag name="var_FactionRadiant">full</flag>
+                <flag name="var_Defend">full</flag>
+                <flag name="var_Other">full</flag>
+                <flag name="var_Companion">full</flag>
+                <flag name="var_DLC">full</flag>
+                <flag name="var_CreationClub">full</flag>
+              </conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Custom">
+              <description>Choose Off or a specific tag style for each quest group on the next step.</description>
+              <conditionFlags>
+                <flag name="is_custom">On</flag>
               </conditionFlags>
               <typeDescriptor><type name="Optional" /></typeDescriptor>
             </plugin>
@@ -30,58 +84,285 @@
         </group>
       </optionalFileGroups>
     </installStep>
-    <installStep name="Step 2: Pick What Quest Types to Tag">
+    <installStep name="Separator">
+      <visible>
+        <flagDependency flag="use_sep" value="On" />
+      </visible>
       <optionalFileGroups order="Explicit">
-        <group name="Choose What Categories to Tag" type="SelectAny">
+        <group name="Choose separator between faction and quest type" type="SelectExactlyOne">
           <plugins order="Explicit">
-            <plugin name="Main Story &amp; Faction Siding Quests">
-              <description>Tags primary storyline quests ([Main] or [M]) and faction siding paths ([BoS], [Inst]/[Institute], [RR]/[Railroad], [MM]/[Minutemen]).&#10;&#10;Examples:&#10;• 'Fire Support' becomes '[BoS] Fire Support'&#10;• 'Blind Betrayal' becomes '[BoS] Blind Betrayal'&#10;• 'Tradecraft' becomes '[RR] Tradecraft'&#10;• 'The Battle of Bunker Hill' becomes '[Inst] The Battle of Bunker Hill'</description>
-              <conditionFlags>
-                <flag name="mod_main">On</flag>
-              </conditionFlags>
+            <plugin name="Default (Recommended)">
+              <description>Hyphen in Compact tags ([BoS-R]) and space in Descriptive tags ([BoS Main]).</description>
+              <conditionFlags><flag name="sep">default</flag></conditionFlags>
               <typeDescriptor><type name="Recommended" /></typeDescriptor>
             </plugin>
-            <plugin name="Side Quests">
-              <description>Tags standalone side quests and non-siding faction side quests ([Side] or [S]).&#10;&#10;Examples:&#10;• 'The Devil's Due' becomes '[S] The Devil's Due'&#10;• 'The Secret of Cabot House' becomes '[S] The Secret of Cabot House'&#10;• 'Story of the Century' becomes '[S] Story of the Century'&#10;• 'Sanctuary' becomes '[S] Sanctuary'&#10;• 'The Lost Patrol' becomes '[S] The Lost Patrol'&#10;• 'Boston After Dark' becomes '[S] Boston After Dark'</description>
-              <conditionFlags>
-                <flag name="mod_side">On</flag>
-              </conditionFlags>
+            <plugin name="Hyphen everywhere">
+              <description>Uses a hyphen in both Compact and Descriptive tags ([BoS-R], [BoS-Main]). DLC names keep spaces in Descriptive tags (for example [Far Harbor Side]).</description>
+              <conditionFlags><flag name="sep">hyphen</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Space everywhere">
+              <description>Uses a space in both Compact and Descriptive tags ([BoS R], [BoS Main]).</description>
+              <conditionFlags><flag name="sep">space</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+      </optionalFileGroups>
+    </installStep>
+    <installStep name="Custom Categories">
+      <visible>
+        <flagDependency flag="is_custom" value="On" />
+      </visible>
+      <optionalFileGroups order="Explicit">
+        <group name="Main story" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Off">
+              <description>Do not tag quests in this group.&#10;&#10;Examples:&#10;Out of Time&#10;The Molecular Level</description>
+              <conditionFlags><flag name="var_Main">off</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Compact ([M])">
+              <description>Examples:&#10;[M] Out of Time&#10;[M] The Molecular Level</description>
+              <conditionFlags><flag name="var_Main">compact-hyphen</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive ([Main])">
+              <description>Examples:&#10;[Main] Out of Time&#10;[Main] The Molecular Level</description>
+              <conditionFlags><flag name="var_Main">descriptive-space</flag></conditionFlags>
               <typeDescriptor><type name="Recommended" /></typeDescriptor>
             </plugin>
-            <plugin name="Radiant Quests">
-              <description>Tags repeatable faction radiants (BoS, Railroad, Institute, Minutemen) ([Radiant] or [R]).&#10;&#10;Examples:&#10;• 'Cleansing the Commonwealth' becomes '[R] Cleansing the Commonwealth'&#10;• 'Quartermastery' becomes '[R] Quartermastery'&#10;• 'Weathervane' becomes '[R] Weathervane'</description>
-              <conditionFlags>
-                <flag name="mod_radiant">On</flag>
-              </conditionFlags>
+            <plugin name="Full ([Main])">
+              <description>Examples:&#10;[Main] Out of Time&#10;[Main] The Molecular Level</description>
+              <conditionFlags><flag name="var_Main">full</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+        <group name="Faction main story" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Off">
+              <description>Do not tag quests in this group.&#10;&#10;Examples:&#10;Fire Support&#10;Synth Retention&#10;Underground Undercover</description>
+              <conditionFlags><flag name="var_FactionMain">off</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Compact - hyphen ([BoS-M] [Inst-M])">
+              <description>Examples:&#10;[BoS-M] Fire Support&#10;[Inst-M] Synth Retention&#10;[RR-M] Underground Undercover</description>
+              <conditionFlags><flag name="var_FactionMain">compact-hyphen</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Compact - space ([BoS M] [Inst M])">
+              <description>Examples:&#10;[BoS M] Fire Support&#10;[Inst M] Synth Retention&#10;[RR M] Underground Undercover</description>
+              <conditionFlags><flag name="var_FactionMain">compact-space</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive - space ([BoS Main] [Inst Main])">
+              <description>Examples:&#10;[BoS Main] Fire Support&#10;[Inst Main] Synth Retention&#10;[RR Main] Underground Undercover</description>
+              <conditionFlags><flag name="var_FactionMain">descriptive-space</flag></conditionFlags>
               <typeDescriptor><type name="Recommended" /></typeDescriptor>
             </plugin>
-            <plugin name="Settlement Defense Quests">
-              <description>Tags settlement attack and defense alerts ([Defend] or [D]).&#10;&#10;Examples:&#10;• 'Raider Troubles' becomes '[D] Raider Troubles'&#10;• 'Greenskins' becomes '[D] Greenskins'</description>
-              <conditionFlags>
-                <flag name="mod_defend">On</flag>
-              </conditionFlags>
+            <plugin name="Descriptive - hyphen ([BoS-Main] [Inst-Main])">
+              <description>Examples:&#10;[BoS-Main] Fire Support&#10;[Inst-Main] Synth Retention&#10;[RR-Main] Underground Undercover</description>
+              <conditionFlags><flag name="var_FactionMain">descriptive-hyphen</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Full ([Brotherhood of Steel Main] [Institute Main])">
+              <description>Examples:&#10;[Brotherhood of Steel Main] Fire Support&#10;[Institute Main] Synth Retention&#10;[Railroad Main] Underground Undercover&#10;&#10;Warning: Contains tags over 20 characters; the Pip-Boy may cut off long quest names.</description>
+              <conditionFlags><flag name="var_FactionMain">full</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+        <group name="Faction side quests" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Off">
+              <description>Do not tag quests in this group.&#10;&#10;Examples:&#10;The Lost Patrol&#10;Plugging a Leak&#10;Butcher's Bill</description>
+              <conditionFlags><flag name="var_FactionSide">off</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Compact - hyphen ([BoS-S] [Inst-S])">
+              <description>Examples:&#10;[BoS-S] The Lost Patrol&#10;[Inst-S] Plugging a Leak&#10;[RR-S] Butcher's Bill</description>
+              <conditionFlags><flag name="var_FactionSide">compact-hyphen</flag></conditionFlags>
               <typeDescriptor><type name="Recommended" /></typeDescriptor>
             </plugin>
-            <plugin name="Timed Kidnapping Quests">
-              <description>Tags rescue quests with auto-fail countdown clocks ([Timed] or [T]).&#10;&#10;Examples:&#10;• 'Kidnapping at Finch Farm' becomes '[T] Kidnapping at Finch Farm'</description>
-              <conditionFlags>
-                <flag name="mod_timed">On</flag>
-              </conditionFlags>
+            <plugin name="Compact - space ([BoS S] [Inst S])">
+              <description>Examples:&#10;[BoS S] The Lost Patrol&#10;[Inst S] Plugging a Leak&#10;[RR S] Butcher's Bill</description>
+              <conditionFlags><flag name="var_FactionSide">compact-space</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive - space ([BoS Side] [Inst Side])">
+              <description>Examples:&#10;[BoS Side] The Lost Patrol&#10;[Inst Side] Plugging a Leak&#10;[RR Side] Butcher's Bill</description>
+              <conditionFlags><flag name="var_FactionSide">descriptive-space</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive - hyphen ([BoS-Side] [Inst-Side])">
+              <description>Examples:&#10;[BoS-Side] The Lost Patrol&#10;[Inst-Side] Plugging a Leak&#10;[RR-Side] Butcher's Bill</description>
+              <conditionFlags><flag name="var_FactionSide">descriptive-hyphen</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Full ([Brotherhood of Steel Side Quest] [Institute Side Quest])">
+              <description>Examples:&#10;[Brotherhood of Steel Side Quest] The Lost Patrol&#10;[Institute Side Quest] Plugging a Leak&#10;[Railroad Side Quest] Butcher's Bill&#10;&#10;Warning: Contains tags over 20 characters; the Pip-Boy may cut off long quest names.</description>
+              <conditionFlags><flag name="var_FactionSide">full</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+        <group name="Faction radiant quests" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Off">
+              <description>Do not tag quests in this group.&#10;&#10;Examples:&#10;Cleansing the Commonwealth&#10;Pest Control&#10;Raider Troubles at Oberland Station</description>
+              <conditionFlags><flag name="var_FactionRadiant">off</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Compact - hyphen ([BoS-R] [Inst-R])">
+              <description>Examples:&#10;[BoS-R] Cleansing the Commonwealth&#10;[Inst-R] Pest Control&#10;[MM-R] Raider Troubles at Oberland Station</description>
+              <conditionFlags><flag name="var_FactionRadiant">compact-hyphen</flag></conditionFlags>
               <typeDescriptor><type name="Recommended" /></typeDescriptor>
             </plugin>
-            <plugin name="DLC Quests (Nuka-World, Far Harbor, Automatron, Vault-Tec)">
-              <description>Tags official DLC expansion quests ([DLC] / [Radiant] or [DLC] / [R]). Automatically skips any DLC whose master ESM is missing.</description>
-              <conditionFlags>
-                <flag name="mod_dlc">On</flag>
-              </conditionFlags>
+            <plugin name="Compact - space ([BoS R] [Inst R])">
+              <description>Examples:&#10;[BoS R] Cleansing the Commonwealth&#10;[Inst R] Pest Control&#10;[MM R] Raider Troubles at Oberland Station</description>
+              <conditionFlags><flag name="var_FactionRadiant">compact-space</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive - space ([BoS Radiant] [Inst Radiant])">
+              <description>Examples:&#10;[BoS Radiant] Cleansing the Commonwealth&#10;[Inst Radiant] Pest Control&#10;[MM Radiant] Raider Troubles at Oberland Station</description>
+              <conditionFlags><flag name="var_FactionRadiant">descriptive-space</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive - hyphen ([BoS-Radiant] [Inst-Radiant])">
+              <description>Examples:&#10;[BoS-Radiant] Cleansing the Commonwealth&#10;[Inst-Radiant] Pest Control&#10;[MM-Radiant] Raider Troubles at Oberland Station</description>
+              <conditionFlags><flag name="var_FactionRadiant">descriptive-hyphen</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Full ([Brotherhood of Steel Radiant] [Institute Radiant])">
+              <description>Examples:&#10;[Brotherhood of Steel Radiant] Cleansing the Commonwealth&#10;[Institute Radiant] Pest Control&#10;[Minutemen Radiant] Raider Troubles at Oberland Station&#10;&#10;Warning: Contains tags over 20 characters; the Pip-Boy may cut off long quest names.</description>
+              <conditionFlags><flag name="var_FactionRadiant">full</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+        <group name="Settlement defense" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Off">
+              <description>Do not tag quests in this group.&#10;&#10;Examples:&#10;Defend Sanctuary Hills&#10;Defend the artillery at The Castle</description>
+              <conditionFlags><flag name="var_Defend">off</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Compact ([DEF])">
+              <description>Examples:&#10;[DEF] Defend Sanctuary Hills&#10;[DEF] Defend the artillery at The Castle</description>
+              <conditionFlags><flag name="var_Defend">compact-hyphen</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive ([Defend])">
+              <description>Examples:&#10;[Defend] Defend Sanctuary Hills&#10;[Defend] Defend the artillery at The Castle</description>
+              <conditionFlags><flag name="var_Defend">descriptive-space</flag></conditionFlags>
               <typeDescriptor><type name="Recommended" /></typeDescriptor>
             </plugin>
-            <plugin name="Creation Club / Next-Gen Quests">
-              <description>Tags Creation Club / Next-Gen update quests ([CC]).&#10;&#10;Examples:&#10;• 'Speak of the Devil' becomes '[CC] Speak of the Devil'&#10;• 'Echoes of the Past' becomes '[CC] Echoes of the Past'</description>
-              <conditionFlags>
-                <flag name="mod_cc">On</flag>
-              </conditionFlags>
+            <plugin name="Full ([Defend])">
+              <description>Examples:&#10;[Defend] Defend Sanctuary Hills&#10;[Defend] Defend the artillery at The Castle</description>
+              <conditionFlags><flag name="var_Defend">full</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+        <group name="Side and radiant quests with no faction" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Off">
+              <description>Do not tag quests in this group.&#10;&#10;Examples:&#10;Cambridge Polymer Labs&#10;Diamond City's Most Wanted</description>
+              <conditionFlags><flag name="var_Other">off</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Compact ([R] [S])">
+              <description>Examples:&#10;[S] Cambridge Polymer Labs&#10;[R] Diamond City's Most Wanted</description>
+              <conditionFlags><flag name="var_Other">compact-hyphen</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive ([Radiant] [Side])">
+              <description>Examples:&#10;[Side] Cambridge Polymer Labs&#10;[Radiant] Diamond City's Most Wanted</description>
+              <conditionFlags><flag name="var_Other">descriptive-space</flag></conditionFlags>
               <typeDescriptor><type name="Recommended" /></typeDescriptor>
+            </plugin>
+            <plugin name="Full ([Radiant] [Side Quest])">
+              <description>Examples:&#10;[Side Quest] Cambridge Polymer Labs&#10;[Radiant] Diamond City's Most Wanted</description>
+              <conditionFlags><flag name="var_Other">full</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+        <group name="Companion quests" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Off">
+              <description>Do not tag quests in this group.&#10;&#10;Examples:&#10;Benign Intervention&#10;Emergent Behavior</description>
+              <conditionFlags><flag name="var_Companion">off</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Compact ([COMP])">
+              <description>Examples:&#10;[COMP] Benign Intervention&#10;[COMP] Emergent Behavior</description>
+              <conditionFlags><flag name="var_Companion">compact-hyphen</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive ([Companion])">
+              <description>Examples:&#10;[Companion] Benign Intervention&#10;[Companion] Emergent Behavior</description>
+              <conditionFlags><flag name="var_Companion">descriptive-space</flag></conditionFlags>
+              <typeDescriptor><type name="Recommended" /></typeDescriptor>
+            </plugin>
+            <plugin name="Full ([Companion])">
+              <description>Examples:&#10;[Companion] Benign Intervention&#10;[Companion] Emergent Behavior</description>
+              <conditionFlags><flag name="var_Companion">full</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+        <group name="DLC quests" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Off">
+              <description>Do not tag quests in this group.&#10;&#10;Examples:&#10;Where You Belong&#10;Blood Tide&#10;Open Season</description>
+              <conditionFlags><flag name="var_DLC">off</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Compact - hyphen ([FH] [FH-S])">
+              <description>Examples:&#10;[FH] Where You Belong&#10;[FH-S] Blood Tide&#10;[NW-S] Open Season</description>
+              <conditionFlags><flag name="var_DLC">compact-hyphen</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Compact - space ([FH] [FH S])">
+              <description>Examples:&#10;[FH] Where You Belong&#10;[FH S] Blood Tide&#10;[NW S] Open Season</description>
+              <conditionFlags><flag name="var_DLC">compact-space</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive ([Far Harbor] [Far Harbor Side])">
+              <description>Examples:&#10;[Far Harbor] Where You Belong&#10;[Far Harbor Side] Blood Tide&#10;[Nuka-World Side] Open Season</description>
+              <conditionFlags><flag name="var_DLC">descriptive-space</flag></conditionFlags>
+              <typeDescriptor><type name="Recommended" /></typeDescriptor>
+            </plugin>
+            <plugin name="Full ([Far Harbor] [Far Harbor Side Quest])">
+              <description>Examples:&#10;[Far Harbor] Where You Belong&#10;[Far Harbor Side Quest] Blood Tide&#10;[Nuka-World Side Quest] Open Season&#10;&#10;Warning: Contains tags over 20 characters; the Pip-Boy may cut off long quest names.</description>
+              <conditionFlags><flag name="var_DLC">full</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+          </plugins>
+        </group>
+        <group name="Creation Club (Next-Gen) quests" type="SelectExactlyOne">
+          <plugins order="Explicit">
+            <plugin name="Off">
+              <description>Do not tag quests in this group.&#10;&#10;Examples:&#10;Echoes of the Past&#10;When Pigs Fly</description>
+              <conditionFlags><flag name="var_CreationClub">off</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Compact ([CC])">
+              <description>Examples:&#10;[CC] Echoes of the Past&#10;[CC] When Pigs Fly</description>
+              <conditionFlags><flag name="var_CreationClub">compact-hyphen</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
+            </plugin>
+            <plugin name="Descriptive ([Creation Club])">
+              <description>Examples:&#10;[Creation Club] Echoes of the Past&#10;[Creation Club] When Pigs Fly</description>
+              <conditionFlags><flag name="var_CreationClub">descriptive-space</flag></conditionFlags>
+              <typeDescriptor><type name="Recommended" /></typeDescriptor>
+            </plugin>
+            <plugin name="Full ([Creation Club])">
+              <description>Examples:&#10;[Creation Club] Echoes of the Past&#10;[Creation Club] When Pigs Fly</description>
+              <conditionFlags><flag name="var_CreationClub">full</flag></conditionFlags>
+              <typeDescriptor><type name="Optional" /></typeDescriptor>
             </plugin>
           </plugins>
         </group>
@@ -90,221 +371,794 @@
   </installSteps>
   <conditionalFileInstalls>
     <patterns>
-      <!-- Main -->
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="desc" />
-          <flagDependency flag="mod_main" value="On" />
-          <fileDependency file="Fallout4.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_Main" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_Main" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Descriptive/Main" destination="" priority="0" />
+          <folder source="Plugins/CompactHyphen/Main" destination="" priority="0" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="sym" />
-          <flagDependency flag="mod_main" value="On" />
-          <fileDependency file="Fallout4.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionMain" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionMain" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Compact/Main" destination="" priority="0" />
-        </files>
-      </pattern>
-
-      <!-- Side -->
-      <pattern>
-        <dependencies operator="And">
-          <flagDependency flag="style" value="desc" />
-          <flagDependency flag="mod_side" value="On" />
-          <fileDependency file="Fallout4.esm" state="Active" />
-        </dependencies>
-        <files>
-          <folder source="Descriptive/Side" destination="" priority="0" />
+          <folder source="Plugins/CompactHyphen/FactionMain" destination="" priority="0" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="sym" />
-          <flagDependency flag="mod_side" value="On" />
-          <fileDependency file="Fallout4.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionSide" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionSide" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Compact/Side" destination="" priority="0" />
-        </files>
-      </pattern>
-
-      <!-- Radiant -->
-      <pattern>
-        <dependencies operator="And">
-          <flagDependency flag="style" value="desc" />
-          <flagDependency flag="mod_radiant" value="On" />
-          <fileDependency file="Fallout4.esm" state="Active" />
-        </dependencies>
-        <files>
-          <folder source="Descriptive/Radiant" destination="" priority="0" />
+          <folder source="Plugins/CompactHyphen/FactionSide" destination="" priority="0" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="sym" />
-          <flagDependency flag="mod_radiant" value="On" />
-          <fileDependency file="Fallout4.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionRadiant" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionRadiant" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Compact/Radiant" destination="" priority="0" />
-        </files>
-      </pattern>
-
-      <!-- Defend -->
-      <pattern>
-        <dependencies operator="And">
-          <flagDependency flag="style" value="desc" />
-          <flagDependency flag="mod_defend" value="On" />
-          <fileDependency file="Fallout4.esm" state="Active" />
-        </dependencies>
-        <files>
-          <folder source="Descriptive/Defend" destination="" priority="0" />
+          <folder source="Plugins/CompactHyphen/FactionRadiant" destination="" priority="0" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="sym" />
-          <flagDependency flag="mod_defend" value="On" />
-          <fileDependency file="Fallout4.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_Defend" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_Defend" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Compact/Defend" destination="" priority="0" />
-        </files>
-      </pattern>
-
-      <!-- Timed -->
-      <pattern>
-        <dependencies operator="And">
-          <flagDependency flag="style" value="desc" />
-          <flagDependency flag="mod_timed" value="On" />
-          <fileDependency file="Fallout4.esm" state="Active" />
-        </dependencies>
-        <files>
-          <folder source="Descriptive/Timed" destination="" priority="0" />
+          <folder source="Plugins/CompactHyphen/Defend" destination="" priority="0" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="sym" />
-          <flagDependency flag="mod_timed" value="On" />
-          <fileDependency file="Fallout4.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_Other" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_Other" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Compact/Timed" destination="" priority="0" />
-        </files>
-      </pattern>
-
-      <!-- CC -->
-      <pattern>
-        <dependencies operator="And">
-          <flagDependency flag="style" value="desc" />
-          <flagDependency flag="mod_cc" value="On" />
-        </dependencies>
-        <files>
-          <folder source="Descriptive/NextGen" destination="" priority="0" />
+          <folder source="Plugins/CompactHyphen/Other" destination="" priority="0" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="sym" />
-          <flagDependency flag="mod_cc" value="On" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_Companion" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_Companion" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Compact/NextGen" destination="" priority="0" />
-        </files>
-      </pattern>
-
-      <!-- DLC: Automatron -->
-      <pattern>
-        <dependencies operator="And">
-          <flagDependency flag="style" value="desc" />
-          <flagDependency flag="mod_dlc" value="On" />
-          <fileDependency file="DLCRobot.esm" state="Active" />
-        </dependencies>
-        <files>
-          <folder source="Descriptive/Automatron" destination="" priority="0" />
+          <folder source="Plugins/CompactHyphen/Companion" destination="" priority="0" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="sym" />
-          <flagDependency flag="mod_dlc" value="On" />
-          <fileDependency file="DLCRobot.esm" state="Active" />
-        </dependencies>
-        <files>
-          <folder source="Compact/Automatron" destination="" priority="0" />
-        </files>
-      </pattern>
-
-      <!-- DLC: Far Harbor -->
-      <pattern>
-        <dependencies operator="And">
-          <flagDependency flag="style" value="desc" />
-          <flagDependency flag="mod_dlc" value="On" />
           <fileDependency file="DLCCoast.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Descriptive/FarHarbor" destination="" priority="0" />
+          <folder source="Plugins/CompactHyphen/FarHarbor" destination="" priority="0" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="sym" />
-          <flagDependency flag="mod_dlc" value="On" />
+          <fileDependency file="DLCNukaWorld.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactHyphen/NukaWorld" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCRobot.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactHyphen/Automatron" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCworkshop03.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactHyphen/VaultTec" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_CreationClub" value="compact-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_CreationClub" value="compact" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="hyphen" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactHyphen/NextGen" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="style_Main" value="compact" />
+          <flagDependency flag="sep" value="space" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactSpace/Main" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionMain" value="compact-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionMain" value="compact" />
+              <flagDependency flag="sep" value="space" />
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactSpace/FactionMain" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionSide" value="compact-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionSide" value="compact" />
+              <flagDependency flag="sep" value="space" />
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactSpace/FactionSide" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionRadiant" value="compact-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionRadiant" value="compact" />
+              <flagDependency flag="sep" value="space" />
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactSpace/FactionRadiant" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="style_Defend" value="compact" />
+          <flagDependency flag="sep" value="space" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactSpace/Defend" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="style_Other" value="compact" />
+          <flagDependency flag="sep" value="space" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactSpace/Other" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="style_Companion" value="compact" />
+          <flagDependency flag="sep" value="space" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactSpace/Companion" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
           <fileDependency file="DLCCoast.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="compact-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="compact" />
+              <flagDependency flag="sep" value="space" />
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Compact/FarHarbor" destination="" priority="0" />
+          <folder source="Plugins/CompactSpace/FarHarbor" destination="" priority="0" />
         </files>
       </pattern>
-
-      <!-- DLC: Nuka-World -->
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="desc" />
-          <flagDependency flag="mod_dlc" value="On" />
           <fileDependency file="DLCNukaWorld.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="compact-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="compact" />
+              <flagDependency flag="sep" value="space" />
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Descriptive/NukaWorld" destination="" priority="0" />
+          <folder source="Plugins/CompactSpace/NukaWorld" destination="" priority="0" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="sym" />
-          <flagDependency flag="mod_dlc" value="On" />
+          <fileDependency file="DLCRobot.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="compact-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="compact" />
+              <flagDependency flag="sep" value="space" />
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactSpace/Automatron" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCworkshop03.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="compact-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="compact" />
+              <flagDependency flag="sep" value="space" />
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactSpace/VaultTec" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="style_CreationClub" value="compact" />
+          <flagDependency flag="sep" value="space" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/CompactSpace/NextGen" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_Main" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_Main" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveSpace/Main" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionMain" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionMain" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveSpace/FactionMain" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionSide" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionSide" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveSpace/FactionSide" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionRadiant" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionRadiant" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveSpace/FactionRadiant" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_Defend" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_Defend" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveSpace/Defend" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_Other" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_Other" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveSpace/Other" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_Companion" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_Companion" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveSpace/Companion" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCCoast.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveSpace/FarHarbor" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
           <fileDependency file="DLCNukaWorld.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Compact/NukaWorld" destination="" priority="0" />
+          <folder source="Plugins/DescriptiveSpace/NukaWorld" destination="" priority="0" />
         </files>
       </pattern>
-
-      <!-- DLC: Vault-Tec -->
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="desc" />
-          <flagDependency flag="mod_dlc" value="On" />
-          <fileDependency file="DLCworkshop03.esm" state="Active" />
+          <fileDependency file="DLCRobot.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Descriptive/VaultTec" destination="" priority="0" />
+          <folder source="Plugins/DescriptiveSpace/Automatron" destination="" priority="0" />
         </files>
       </pattern>
       <pattern>
         <dependencies operator="And">
-          <flagDependency flag="style" value="sym" />
-          <flagDependency flag="mod_dlc" value="On" />
           <fileDependency file="DLCworkshop03.esm" state="Active" />
+          <dependencies operator="Or">
+            <flagDependency flag="var_DLC" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_DLC" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
         </dependencies>
         <files>
-          <folder source="Compact/VaultTec" destination="" priority="0" />
+          <folder source="Plugins/DescriptiveSpace/VaultTec" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_CreationClub" value="descriptive-space" />
+            <dependencies operator="And">
+              <flagDependency flag="style_CreationClub" value="descriptive" />
+              <dependencies operator="Or">
+                <flagDependency flag="sep" value="default" />
+                <flagDependency flag="sep" value="space" />
+              </dependencies>
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveSpace/NextGen" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="style_Main" value="descriptive" />
+          <flagDependency flag="sep" value="hyphen" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/Main" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionMain" value="descriptive-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionMain" value="descriptive" />
+              <flagDependency flag="sep" value="hyphen" />
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/FactionMain" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionSide" value="descriptive-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionSide" value="descriptive" />
+              <flagDependency flag="sep" value="hyphen" />
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/FactionSide" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <dependencies operator="Or">
+            <flagDependency flag="var_FactionRadiant" value="descriptive-hyphen" />
+            <dependencies operator="And">
+              <flagDependency flag="style_FactionRadiant" value="descriptive" />
+              <flagDependency flag="sep" value="hyphen" />
+            </dependencies>
+          </dependencies>
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/FactionRadiant" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="style_Defend" value="descriptive" />
+          <flagDependency flag="sep" value="hyphen" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/Defend" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="style_Other" value="descriptive" />
+          <flagDependency flag="sep" value="hyphen" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/Other" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="style_Companion" value="descriptive" />
+          <flagDependency flag="sep" value="hyphen" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/Companion" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCCoast.esm" state="Active" />
+          <flagDependency flag="style_DLC" value="descriptive" />
+          <flagDependency flag="sep" value="hyphen" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/FarHarbor" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCNukaWorld.esm" state="Active" />
+          <flagDependency flag="style_DLC" value="descriptive" />
+          <flagDependency flag="sep" value="hyphen" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/NukaWorld" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCRobot.esm" state="Active" />
+          <flagDependency flag="style_DLC" value="descriptive" />
+          <flagDependency flag="sep" value="hyphen" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/Automatron" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCworkshop03.esm" state="Active" />
+          <flagDependency flag="style_DLC" value="descriptive" />
+          <flagDependency flag="sep" value="hyphen" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/VaultTec" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="style_CreationClub" value="descriptive" />
+          <flagDependency flag="sep" value="hyphen" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/DescriptiveHyphen/NextGen" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="var_Main" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/Main" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="var_FactionMain" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/FactionMain" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="var_FactionSide" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/FactionSide" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="var_FactionRadiant" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/FactionRadiant" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="var_Defend" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/Defend" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="var_Other" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/Other" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="var_Companion" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/Companion" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCCoast.esm" state="Active" />
+          <flagDependency flag="var_DLC" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/FarHarbor" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCNukaWorld.esm" state="Active" />
+          <flagDependency flag="var_DLC" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/NukaWorld" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCRobot.esm" state="Active" />
+          <flagDependency flag="var_DLC" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/Automatron" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <fileDependency file="DLCworkshop03.esm" state="Active" />
+          <flagDependency flag="var_DLC" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/VaultTec" destination="" priority="0" />
+        </files>
+      </pattern>
+      <pattern>
+        <dependencies operator="And">
+          <flagDependency flag="var_CreationClub" value="full" />
+        </dependencies>
+        <files>
+          <folder source="Plugins/Full/NextGen" destination="" priority="0" />
         </files>
       </pattern>
     </patterns>
