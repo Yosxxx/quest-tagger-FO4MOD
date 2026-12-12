@@ -471,31 +471,46 @@ test_zip = dist_dir / "QuestTagger-2.0.0-TEST.zip"
 if dist_dir.exists():
     shutil.rmtree(dist_dir)
 
+all_plugins_built = all(
+    (ROOT / "Plugins" / ALIASES["variants"][v]["folder"] / m / mi["plugin"]).is_file()
+    for v in ALIASES["variants"] for m, mi in ALIASES["modules"].items()
+)
 try:
-    pkg_fail = subprocess.run(
+    pkg_run = subprocess.run(
         [sys.executable, str(ROOT / "package.py")],
         cwd=str(ROOT),
         capture_output=True,
         text=True,
     )
-    check("package.py without --allow-missing exits 1", pkg_fail.returncode, 1)
-    check("package.py writes no release zip when missing", rel_zip.exists(), False)
-    check("package.py writes no test zip without --allow-missing", test_zip.exists(), False)
-    if "60/60" not in pkg_fail.stdout or "VARIANT =" not in pkg_fail.stdout:
-        fail(f"package.py missing-plugin output lacked count or VARIANT hint:\n{pkg_fail.stdout}")
+    if all_plugins_built:
+        # Release case: every plugin exists, so package.py must build the real zip.
+        check("package.py with all 60 plugins exits 0", pkg_run.returncode, 0)
+        check("package.py writes the release zip", rel_zip.exists(), True)
+        check("package.py writes no test zip", test_zip.exists(), False)
+        if "60/60" not in pkg_run.stdout:
+            fail(f"package.py output lacked the 60/60 plugin count:\n{pkg_run.stdout}")
+    else:
+        # Work-in-progress case: missing plugins must block the release zip.
+        check("package.py without --allow-missing exits 1", pkg_run.returncode, 1)
+        check("package.py writes no release zip when missing", rel_zip.exists(), False)
+        check("package.py writes no test zip without --allow-missing", test_zip.exists(), False)
+        if "/60" not in pkg_run.stdout or "VARIANT =" not in pkg_run.stdout:
+            fail(f"package.py missing-plugin output lacked count or VARIANT hint:\n{pkg_run.stdout}")
+        if rel_zip.exists():
+            rel_zip.unlink()
 
-    pkg_test = subprocess.run(
-        [sys.executable, str(ROOT / "package.py"), "--allow-missing"],
-        cwd=str(ROOT),
-        capture_output=True,
-        text=True,
-    )
-    check("package.py --allow-missing exits 0", pkg_test.returncode, 0)
-    check("package.py --allow-missing writes -TEST.zip", test_zip.exists(), True)
-    check("package.py --allow-missing writes NO release zip", rel_zip.exists(), False)
-    check("package.py --allow-missing cleans up staging", (dist_dir / "staging").exists(), False)
-    if "NOT FOR RELEASE" not in pkg_test.stdout:
-        fail(f"package.py --allow-missing lacked NOT FOR RELEASE warning:\n{pkg_test.stdout}")
+        pkg_test = subprocess.run(
+            [sys.executable, str(ROOT / "package.py"), "--allow-missing"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        check("package.py --allow-missing exits 0", pkg_test.returncode, 0)
+        check("package.py --allow-missing writes -TEST.zip", test_zip.exists(), True)
+        check("package.py --allow-missing writes NO release zip", rel_zip.exists(), False)
+        if "NOT FOR RELEASE" not in pkg_test.stdout:
+            fail(f"package.py --allow-missing lacked NOT FOR RELEASE warning:\n{pkg_test.stdout}")
+    check("package.py cleans up staging", (dist_dir / "staging").exists(), False)
 finally:
     if dist_dir.exists():
         shutil.rmtree(dist_dir)
